@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { homeFor, useAuth } from '@/lib/auth';
+import { LogIn } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Empty, ErrorText, Input, Label, PageHeader, Select } from '@/components/ui';
 import { CompanySelect, useTenants } from '@/components/company-filter';
 
@@ -9,6 +11,8 @@ const empty = { tenantId: '', fullName: '', email: '', password: '', role: 'WASH
 
 export default function PlatformUsers() {
   const qc = useQueryClient();
+  const { enterAs } = useAuth();
+  const as = useMutation({ mutationFn: (id: string) => enterAs(id), onSuccess: (u) => { location.href = homeFor(u); } });
   const tenants = useTenants();
   const [filter, setFilter] = useState('');
   const [f, setF] = useState(empty);
@@ -31,7 +35,7 @@ export default function PlatformUsers() {
       </PageHeader>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
-          <ErrorText error={patch.error ?? del.error} />
+          <ErrorText error={patch.error ?? del.error ?? as.error} />
           <Card className="divide-y">
             {rows.length === 0 && <Empty text="Sin usuarios" />}
             {rows.map((u) => (
@@ -41,8 +45,12 @@ export default function PlatformUsers() {
                   <p className="truncate text-xs text-muted-foreground">{u.email}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  {u.isActive && <Button size="sm" disabled={as.isPending} onClick={() => as.mutate(u.id)} title="Entrar como este usuario sin cerrar tu sesión"><LogIn className="mr-1 h-3.5 w-3.5" />Entrar como</Button>}
                   <Select value={u.tenant.id} onChange={(e) => e.target.value !== u.tenant.id && confirm(`¿Mover a ${u.fullName} a otra empresa?`) && patch.mutate({ id: u.id, body: { tenantId: e.target.value } })} className="h-8 w-44 text-xs" aria-label="Empresa">
                     {tenants.data?.map((t) => <option key={t.id} value={t.id} disabled={!t.isActive}>{t.name}</option>)}
+                  </Select>
+                  <Select value={u.role.name} onChange={(e) => e.target.value !== u.role.name && patch.mutate({ id: u.id, body: { role: e.target.value } })} className="h-8 w-40 text-xs" aria-label="Rol">
+                    {roleList.map((r) => <option key={r.name} value={r.name}>{r.label ?? r.name}</option>)}
                   </Select>
                   <Button size="sm" variant="outline" onClick={() => patch.mutate({ id: u.id, body: { isActive: !u.isActive } })}>{u.isActive ? 'Desactivar' : 'Activar'}</Button>
                   <Button size="sm" variant="ghost" onClick={() => confirm(`¿Eliminar a ${u.fullName}?`) && del.mutate(u.id)}>Eliminar</Button>

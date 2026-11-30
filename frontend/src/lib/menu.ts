@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeftRight, BarChart3, ListOrdered, Boxes, Building, Building2, ClipboardList, Cog, Droplets, LineChart, Package, Settings, ShieldCheck, ShoppingCart, Sparkles, Tags, Truck, UserRound, Users, Wallet } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, ListOrdered, Boxes, Building, Building2, ClipboardList, Cog, Droplets, LineChart, Package, Settings, ShieldCheck, ShoppingCart, Sparkles, SquareParking, Tags, Truck, UserRound, Users, Wallet } from 'lucide-react';
 
 export interface MenuItem {
   href: string;
@@ -11,12 +11,14 @@ export interface MenuItem {
   hideIf?: string;
   /** Texto alterno si el usuario tiene este permiso */
   altLabel?: { ifPerm: string; label: string };
+  /** Solo para estos giros de negocio (sin definir = todos) */
+  giros?: string[];
 }
 export type MenuEntry =
   | { type: 'item'; item: MenuItem }
   | { type: 'group'; key: string; label: string; icon: LucideIcon; items: MenuItem[] };
 
-interface UserLike { role: string; permissions: string[] }
+interface UserLike { role: string; permissions: string[]; tenant?: { businessType?: string } }
 
 const item = (i: MenuItem): MenuEntry => ({ type: 'item', item: i });
 const group = (key: string, label: string, icon: LucideIcon, items: MenuItem[]): MenuEntry => ({ type: 'group', key, label, icon, items });
@@ -24,6 +26,7 @@ const group = (key: string, label: string, icon: LucideIcon, items: MenuItem[]):
 export const TENANT_MENU: MenuEntry[] = [
   item({ href: '/dashboard', label: 'Dashboard', icon: BarChart3, perm: 'dashboard:view' }),
   group('ops', 'Operación', ClipboardList, [
+    { href: '/parking', label: 'Estacionamiento', icon: SquareParking, perm: 'parking:view', giros: ['ESTACIONAMIENTO'] },
     { href: '/pos', label: 'Nueva orden', icon: ShoppingCart, perm: 'orders:create' },
     { href: '/orders', label: 'Órdenes', icon: ClipboardList, perm: 'orders:view', hideIf: 'orders:own_only' },
     { href: '/washer', label: 'Lavadores', icon: Droplets, perm: 'washer:view', altLabel: { ifPerm: 'orders:own_only', label: 'Mis órdenes' } },
@@ -111,7 +114,8 @@ export function applyLayout(base: MenuEntry[], layout?: MenuLayout | null): Menu
 
 export const can = (u: UserLike | null | undefined, perm?: string) => !perm || !!u?.permissions?.includes(perm);
 
-const itemVisible = (u: UserLike, i: MenuItem) => can(u, i.perm) && !(i.hideIf && can(u, i.hideIf));
+const giroOk = (u: UserLike, i: MenuItem) => !i.giros || i.giros.includes(u.tenant?.businessType ?? 'AUTOLAVADO');
+const itemVisible = (u: UserLike, i: MenuItem) => can(u, i.perm) && !(i.hideIf && can(u, i.hideIf)) && giroOk(u, i);
 const labelOf = (u: UserLike, i: MenuItem) => (i.altLabel && can(u, i.altLabel.ifPerm) ? i.altLabel.label : i.label);
 
 /** Menú del usuario: solo lo permitido. Un grupo con un único elemento visible se muestra como elemento suelto. */
@@ -144,5 +148,5 @@ export function pathAllowed(u: UserLike | null | undefined, path: string): boole
   const hidden = HIDDEN_ROUTES.find((h) => path === h.prefix || path.startsWith(h.prefix + '/'));
   if (hidden && !flatItems(TENANT_MENU.flatMap((e) => (e.type === 'item' ? [e] : e.items.map((i) => item(i))))).some((i) => i.href === path)) return can(u, hidden.perm);
   const all = flatItems(TENANT_MENU).filter((i) => path === i.href || path.startsWith(i.href + '/')).sort((a, b) => b.href.length - a.href.length)[0];
-  return all ? can(u, all.perm) : true;
+  return all ? can(u, all.perm) && giroOk(u, all) : true;
 }

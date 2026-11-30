@@ -118,7 +118,8 @@ export function PosRegister({ cashMode = false }: { cashMode?: boolean }) {
     return n ? { ...rest, [id]: n } : rest;
   });
 
-  const all = services.data ?? [];
+  // las tarifas por tiempo (estacionamiento) se usan en Estacionamiento: aquí no tendrían precio final
+  const all = (services.data ?? []).filter((s) => s.billing !== 'TIME');
   const shown = useMemo(() => all.filter((s) => s.name.toLowerCase().includes(search.toLowerCase())), [all, search]);
   const lines = all.filter((s) => qty[s.id] > 0).map((s) => ({ ...s, base: Number(s.price), price: ov[s.id] !== undefined ? ov[s.id] : s.price }));
   const count = lines.reduce((n, l) => n + qty[l.id], 0);

@@ -7,6 +7,9 @@ import { api } from '@/lib/api';
 import { STATUS, cn, dateTime, duration, type Status } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle, StatusBadge } from '@/components/ui';
 import { BRAND, Splash, TenantMark } from '@/components/brand';
+import { useEffect, useState } from 'react';
+import { stayMinutes, stayText } from '@/lib/parking';
+import { rateText } from '@/components/parking-ticket';
 
 export default function TrackPage() {
   const { code } = useParams<{ code: string }>();
@@ -29,6 +32,7 @@ export default function TrackPage() {
     );
 
   const o = q.data;
+  if (o.parking) return <ParkingTrack o={o} />;
   const current = o.steps.indexOf(o.status);
 
   return (
@@ -82,6 +86,43 @@ export default function TrackPage() {
         </Card>
       )}
       <p className="pb-6 text-center text-xs text-muted-foreground">Se actualiza automáticamente · Código {o.code}<br />Seguimiento con {BRAND.name} · {BRAND.tagline}</p>
+    </main>
+  );
+}
+
+/** Consulta del ticket de estacionamiento: tiempo en vivo y cuánto lleva (lo mismo que vería en la caseta). */
+function ParkingTrack({ o }: { o: any }) {
+  const p = o.parking;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 20_000); return () => clearInterval(t); }, []);
+  const cur = p.currency || 'MXN';
+  const fmt = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: cur }).format(n);
+  const minutes = p.inside ? stayMinutes(p.entryAt, new Date(now)) : p.minutes;
+  return (
+    <main className="mx-auto max-w-lg space-y-4 p-4">
+      <div className="flex items-center justify-center gap-2 pt-1"><TenantMark url={o.logoUrl} size={o.logoUrl ? 48 : 32} /><span className="text-lg font-bold">{o.business}</span></div>
+      <Card>
+        <CardContent className="space-y-4 pt-6 text-center">
+          <p className="text-sm text-muted-foreground">{p.inside ? 'Tu vehículo está estacionado' : 'Tu vehículo ya salió'}</p>
+          {o.vehicle.plate && <p className="font-mono text-2xl font-bold tracking-widest">{o.vehicle.plate}</p>}
+          <div>
+            <p className="text-xs uppercase text-muted-foreground">Tiempo</p>
+            <p className="text-4xl font-bold" data-testid="track-stay">{stayText(minutes)}</p>
+          </div>
+          <div className="rounded-2xl bg-muted p-4">
+            <p className="text-xs uppercase text-muted-foreground">{p.inside ? 'Llevas (aprox.)' : p.paid >= p.amount - 0.004 ? 'Total pagado' : 'Total'}</p>
+            <p className="text-3xl font-bold" data-testid="track-amount">{fmt(p.amount)}</p>
+            {p.inside && <p className="mt-1 text-xs text-muted-foreground">Se actualiza solo. El importe final se calcula al salir{p.taxRate ? ` (incluye IVA ${p.taxRate}%)` : ''}.</p>}
+          </div>
+          <div className="grid grid-cols-2 gap-y-1 text-left text-sm">
+            <span className="text-muted-foreground">Entrada</span><span className="text-right">{dateTime(p.entryAt)}</span>
+            {!p.inside && <><span className="text-muted-foreground">Salida</span><span className="text-right">{dateTime(p.exitAt)}</span></>}
+            <span className="text-muted-foreground">Folio</span><span className="text-right">{o.folio}</span>
+          </div>
+          {p.rate && <p className="text-xs text-muted-foreground">Tarifa: {rateText(p.rate, cur)}</p>}
+        </CardContent>
+      </Card>
+      <p className="pb-6 text-center text-xs text-muted-foreground">Código {o.code} · Presenta tu ticket a la salida<br />{BRAND.name} Park</p>
     </main>
   );
 }

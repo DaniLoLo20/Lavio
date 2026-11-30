@@ -2,6 +2,15 @@ import { cn } from '@/lib/utils';
 
 export const BRAND = { name: 'Lavio', tagline: 'Control inteligente para tu autolavado' };
 
+/** Giro del negocio (lo elige el superadmin al dar de alta la empresa). */
+export type BusinessType = 'AUTOLAVADO' | 'ESTACIONAMIENTO' | 'TALLER';
+export const BUSINESS_TYPES: { value: BusinessType; label: string; brand: string; tagline: string }[] = [
+  { value: 'AUTOLAVADO', label: 'Autolavado', brand: 'Lavio', tagline: 'Control inteligente para tu autolavado' },
+  { value: 'ESTACIONAMIENTO', label: 'Estacionamiento', brand: 'Lavio Park', tagline: 'Control inteligente para tu estacionamiento' },
+  { value: 'TALLER', label: 'Taller', brand: 'Lavio Taller', tagline: 'Control inteligente para tu taller' },
+];
+export const brandFor = (t?: string | null) => BUSINESS_TYPES.find((b) => b.value === t) ?? BUSINESS_TYPES[0];
+
 /** Gota + auto sobre una ficha blanca (se ve bien en modo claro y oscuro). */
 export function LogoMark({ size = 36, className }: { size?: number; className?: string }) {
   return (

@@ -254,7 +254,8 @@ export default function OrdersPage() {
                   </div>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2 pl-8">
-                  {known && (bal > 0.005
+                  {o.timed && !o.exitAt && <span className="rounded-full bg-sky-500/15 px-3 py-1 text-xs font-semibold text-sky-700 dark:text-sky-300">En estacionamiento</span>}
+                  {known && !(o.timed && !o.exitAt) && (bal > 0.005
                     ? <span className="rounded-full bg-amber-500 px-3 py-1 text-xs font-bold text-white" data-testid="due">Por cobrar {money(bal, cur)}</span>
                     : <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><Check className="h-3 w-3" />Pagada</span>)}
                   {canCollect && bal > 0.005 && <Button size="sm" variant="success" className="rounded-full px-4" disabled={!online || !synced(o)} title={!synced(o) ? 'Se puede cobrar cuando la orden se sincronice' : undefined} onClick={() => setCollect([o])}>Cobrar</Button>}

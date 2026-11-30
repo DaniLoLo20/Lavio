@@ -241,3 +241,26 @@ En el listado de **Órdenes**, si la orden trae nombre y placa se muestra primer
 - **Editar vehículo** en el detalle de la orden (permiso `orders:edit`; el administrador ya lo tiene): agregar o corregir placa, vehículo y color. `PATCH /orders/:id/vehicle`.
 - En **Órdenes** y **Lavadores** el título es la placa o, si no tiene, el nombre del cliente, y se ven ambos datos.
 - Tras crear la orden, **«Nueva orden»** aparece arriba y en grande, y la **X** cierra y deja lista la siguiente.
+
+## Giros: Lavio, Lavio Park y Lavio Taller
+
+Al dar de alta una empresa (Plataforma > Empresas) el superadmin elige el **giro**: *Autolavado* (Lavio), *Estacionamiento* (Lavio Park) o *Taller* (Lavio Taller). Todo funciona igual; cambia la marca del menú, los servicios iniciales y, en estacionamientos, aparece la sección **Estacionamiento**. El giro se puede cambiar después desde la tarjeta de la empresa (los servicios no se tocan).
+
+**Cobro por tiempo** (Servicios > Forma de cobro: *Por tiempo*): el precio es por hora; se cobra cada fracción iniciada de N minutos (precio × N / 60), hay minutos de tolerancia sin cobro y un tope opcional por cada 24 h. Ejemplo de la tarifa inicial ($20/h, fracción 15 min, tolerancia 10, tope $180): 95 min = 7 fracciones = $35 + IVA de la empresa.
+
+Pantalla **Estacionamiento** (permiso `parking:view`): registrar entrada con placa o nombre, lista de vehículos dentro con tiempo e importe en vivo, y **Salida**: el servidor calcula el importe (`POST /orders/:id/checkout`), se cobra y la orden se finaliza. Si se finaliza sin dar salida (por ejemplo desde Órdenes) el cobro se calcula en ese momento. Una vez cobrado, el importe queda fijo. Cada estancia es una orden normal, así que entra a Caja, Finanzas y reportes. Las entradas y salidas requieren conexión (el tiempo lo calcula el servidor).
+
+Demo: `admin@park.com` / `Admin123!` (empresa `park`).
+La pantalla tiene cuatro pestañas:
+- **Entrada**: placa (o nombre), WhatsApp opcional y tarifa. Al registrar sale el **ticket** con QR y código: se imprime (opcional, o automático con la casilla) o se manda por WhatsApp. No deja registrar dos veces una placa que sigue dentro; ofrece darle salida.
+- **Salida**: se escanea el QR del ticket con la cámara (en vivo con HTTPS/localhost; en http de la red local se toma una foto del QR y se lee en el dispositivo con jsQR) o con un lector USB/Bluetooth que escribe como teclado; también se busca por placa, código o folio. Con una sola coincidencia abre el cobro directo; con varias (placa parcial) muestra la lista para elegir. Al cobrar hay comprobante de salida para imprimir o WhatsApp.
+- **Dentro**: vehículos dentro con tiempo e importe en vivo, búsqueda, orden por más tiempo o recientes, de 30 en 30; las estancias de más de 12 h se marcan en ámbar. Reimpresión del ticket.
+- **Historial**: por placa, nombre, folio o código; hoy, 7 días, 30 días o todo (hasta 200 registros) con lo cobrado.
+
+El cliente, con el QR o el código en `/track/<código>`, ve su tiempo y lo que lleva (estimado con tarifa e IVA vigentes) y, tras salir, el total pagado. No ve datos de otros clientes.
+
+## Entrar como otro usuario
+
+El superadmin cambia el rol de cualquier usuario desde **Plataforma > Usuarios** (selector *Rol* en cada fila); aplica en unos 15 s sin cerrar sesión.
+
+En **Usuarios** (permiso `users:impersonate`, incluido en Administrador) y en **Plataforma > Usuarios** (superadmin) hay un botón **Entrar como**: abre la app con el rol de esa persona sin cerrar tu sesión; una franja morada indica *Viendo como …* y **Volver a mi sesión** regresa a donde estabas. El token dura 2 h y queda registrado en la auditoría. Un administrador solo entra a usuarios de su empresa y sin más permisos que los suyos; nadie entra como superadmin y no se puede encadenar (entrar como otro desde una sesión "como").

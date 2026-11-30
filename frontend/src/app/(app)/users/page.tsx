@@ -2,14 +2,17 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { homeFor, useAuth } from '@/lib/auth';
+import { LogIn } from 'lucide-react';
 import { DownloadButton } from '@/components/download-button';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Empty, ErrorText, Input, Label, PageHeader, Select } from '@/components/ui';
 
 const empty = { fullName: '', email: '', password: '', role: 'WASHER' };
 
 export default function UsersPage() {
-  const { user, can } = useAuth();
+  const { user, can, enterAs } = useAuth();
+  const canAs = can('users:impersonate') && !user?.actingBy;
+  const as = useMutation({ mutationFn: (id: string) => enterAs(id), onSuccess: (u) => { location.href = homeFor(u); } });
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['users'], queryFn: () => api<any[]>('/users') });
   const canCreate = can('users:create');
@@ -49,7 +52,7 @@ export default function UsersPage() {
             <Select className="w-44" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} aria-label="Filtrar por rol"><option value="">Todos los roles</option>{roleOptions.map(([n, l]) => <option key={n} value={n}>{l}</option>)}</Select>
             <Select className="w-36" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filtrar por estado"><option value="">Todos</option><option value="active">Activos</option><option value="inactive">Inactivos</option></Select>
           </div>
-          <ErrorText error={patch.error ?? del.error} />
+          <ErrorText error={patch.error ?? del.error ?? as.error} />
           <Card className="divide-y">
             {rows.length === 0 && <Empty text="Sin usuarios" />}
             {rows.map((u) => {
@@ -63,6 +66,7 @@ export default function UsersPage() {
                   </div>
                   {!mine && (
                     <div className="flex shrink-0 flex-wrap items-center gap-1">
+                      {canAs && u.isActive && <Button size="sm" variant="outline" disabled={as.isPending} onClick={() => as.mutate(u.id)} title="Probar lo que ve este usuario sin cerrar tu sesión"><LogIn className="mr-1 h-3.5 w-3.5" />Entrar como</Button>}
                       {canEdit && assignable && (
                         <Select className="h-8 w-40 text-xs" aria-label="Cambiar rol" value={u.role.name} onChange={(e) => patch.mutate({ id: u.id, body: { role: e.target.value } })}>
                           {roles.data?.map((r) => <option key={r.name} value={r.name}>{r.label}</option>)}

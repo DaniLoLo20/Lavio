@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronDown, LifeBuoy, LogOut, Menu as MenuIcon, ShieldAlert, X } from 'lucide-react';
+import { ChevronDown, LifeBuoy, LogOut, Menu as MenuIcon, ShieldAlert, UserCog, X } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { buildMenu, firstAllowedPath, flatItems, pathAllowed, type MenuEntry, type MenuItem, type MenuLayout } from '@/lib/menu';
 import { useQuery } from '@tanstack/react-query';
@@ -10,7 +10,7 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui';
-import { BRAND, Splash, TenantMark } from '@/components/brand';
+import { BRAND, Splash, TenantMark, brandFor } from '@/components/brand';
 import { OfflineBanner, SyncBadge } from '@/components/sync-provider';
 import { VoiceFab } from '@/components/voice-mode';
 import { useSyncState } from '@/lib/offline/sync';
@@ -80,6 +80,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (!user) return <Splash />;
   const subtitle = user.role === 'SUPERADMIN' ? 'Plataforma' : user.tenant.name;
+  const brandName = user.role === 'SUPERADMIN' ? BRAND.name : brandFor(user.tenant.businessType).brand;
   // Barra inferior (celular): hasta 4 accesos directos + "Menú" con todo lo demás
   const QUICK = ['/dashboard', '/pos', '/orders', '/washer', '/cash'];
   // con un orden definido, la barra inferior respeta ese orden (las 4 primeras secciones permitidas)
@@ -91,7 +92,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-3 border-b px-4 py-4">
           <TenantMark url={user.tenant.logoUrl} size={44} className="rounded-xl" />
           <div className="min-w-0">
-            <p className="brand-text text-xl font-bold leading-tight tracking-tight">{BRAND.name}</p>
+            <p className="brand-text text-xl font-bold leading-tight tracking-tight">{brandName}</p>
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           </div>
         </div>
@@ -103,7 +104,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {user.support && (
+        {user.actingBy && (
+          <div className="flex items-center justify-between gap-2 bg-violet-600 px-4 py-2 text-sm font-medium text-white print:hidden" data-testid="acting-banner">
+            <span className="flex min-w-0 items-center gap-2"><UserCog className="h-4 w-4 shrink-0" /><span className="truncate">Viendo como <b>{user.fullName}</b> ({user.roleLabel})</span></span>
+            <button onClick={exitSupport} className="shrink-0 rounded bg-white/20 px-3 py-1 hover:bg-white/30">Volver a mi sesión</button>
+          </div>
+        )}
+        {user.support && !user.actingBy && (
           <div className="flex items-center justify-between gap-2 bg-amber-500 px-4 py-2 text-sm font-medium text-black">
             <span className="flex items-center gap-2"><LifeBuoy className="h-4 w-4" />Modo soporte en {user.tenant.name}</span>
             <button onClick={exitSupport} className="rounded bg-black/15 px-3 py-1 hover:bg-black/25">Salir del modo soporte</button>
@@ -113,7 +120,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-background/90 px-4 backdrop-blur md:hidden print:hidden">
           <span className="flex min-w-0 items-center gap-2.5">
             <TenantMark url={user.tenant.logoUrl} size={34} />
-            <span className="min-w-0 leading-tight"><span className="brand-text block text-base font-bold">{BRAND.name}</span><span className="block truncate text-[11px] text-muted-foreground">{subtitle}</span></span>
+            <span className="min-w-0 leading-tight"><span className="brand-text block text-base font-bold">{brandName}</span><span className="block truncate text-[11px] text-muted-foreground">{subtitle}</span></span>
           </span>
           <div className="flex items-center"><SyncBadge /><ThemeToggle /><Button variant="ghost" size="icon" onClick={safeLogout} aria-label="Salir"><LogOut className="h-4 w-4" /></Button></div>
         </header>
