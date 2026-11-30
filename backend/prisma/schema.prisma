@@ -15,6 +15,13 @@ enum ContactPreference {
   NONE
 }
 
+// Giro del negocio: cambia la marca (Lavio / Lavio Park / Lavio Taller), los servicios iniciales y el menu
+enum BusinessType {
+  AUTOLAVADO
+  ESTACIONAMIENTO
+  TALLER
+}
+
 enum OrderStatus {
   RECIBIDO
   EN_ESPERA
@@ -60,6 +67,7 @@ model Tenant {
   taxId       String?   @map("tax_id")
   logoPath    String?   @map("logo_path")
   plan        String    @default("free")
+  businessType BusinessType @default(AUTOLAVADO) @map("business_type")
   maxUsers    Int       @default(10) @map("max_users")
   orderSeq    Int       @default(0) @map("order_seq")
   isActive    Boolean   @default(true) @map("is_active")
@@ -181,6 +189,14 @@ model Service {
   isActive    Boolean   @default(true) @map("is_active")
   // false = se vende sin placa ni datos del vehículo (solo nombre y teléfono del cliente, opcionales)
   requiresVehicle Boolean @default(true) @map("requires_vehicle")
+  // FIXED = precio fijo; TIME = se cobra por tiempo (estacionamiento): price es la tarifa por hora
+  billing          String   @default("FIXED")
+  // TIME: se cobra por fracciones de N minutos (price * N / 60 cada una)
+  fractionMinutes  Int      @default(60) @map("fraction_minutes")
+  // TIME: minutos de cortesia; si la estancia no los pasa no se cobra
+  toleranceMinutes Int      @default(0) @map("tolerance_minutes")
+  // TIME: tope por cada 24 h (vacio = sin tope)
+  maxDaily         Decimal? @map("max_daily") @db.Decimal(12, 2)
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
@@ -220,6 +236,9 @@ model WashOrder {
   deletedAt    DateTime?   @map("deleted_at")
   // Archivada: sale del trabajo diario pero se conserva en reportes e historial
   archivedAt   DateTime?   @map("archived_at")
+  // Estacionamiento: la orden lleva servicios cobrados por tiempo; exitAt = salida (momento en que se calculo el cobro)
+  timed        Boolean     @default(false)
+  exitAt       DateTime?   @map("exit_at")
   createdById  String?     @map("created_by") @db.Uuid
   updatedById  String?     @map("updated_by") @db.Uuid
 

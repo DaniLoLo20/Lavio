@@ -3,6 +3,7 @@ import { AuthUser, hasPerm } from '../../../common/guards';
 import { WashOrderRepository } from '../domain/order.repository';
 import { OrderStatusValue, canTransition, computeTotals, normalizePlate, normalizeStatus, timesForTransition } from '../domain/order-rules';
 import { CreateOrderDto, PaymentDto } from '../presentation/dto';
+import { stayMinutes, timeFee } from '../domain/parking';
 
 const DAY = 86_400_000;
 
@@ -38,6 +39,8 @@ export class OrdersService {
     }
     const lines = dto.items.map((i) => {
       const s = services.find((x) => x.id === i.serviceId)!;
+      // Cobro por tiempo: el importe se calcula a la salida (POST /orders/:id/checkout)
+      if (s.billing === 'TIME') return { serviceId: s.id, name: s.name, unitPrice: 0, quantity: 1, total: 0 };
       const custom = i.unitPrice !== undefined && Math.abs(i.unitPrice - s.price) > 0.001;
       if (custom && !hasPerm(user, 'orders:edit_price')) throw new ForbiddenException('No tienes permiso para modificar precios');
       const unitPrice = custom ? i.unitPrice! : s.price;
@@ -47,7 +50,14 @@ export class OrdersService {
     // Se identifica por placa o por el nombre del cliente (basta uno). Los servicios «sin vehículo» no piden nada.
     if (!dto.vehicle && !dto.client?.name?.trim() && !dto.client?.id && services.some((s) => s.requiresVehicle)) throw new BadRequestException('Indica la placa o el nombre del cliente');
     const totals = computeTotals(lines, dto.discount ?? 0, settings.taxRate);
-    const c = dto.client;
+    const timed = services.some((s) => s.billing === 'TIME');
+    if (timed && dto.vehicle) {
+      const open = await this.repo.openTimedByPlate(user.tenantId, normalizePlate(dto.vehicle.plate));
+      // un reintento de la misma creacion (mismo id) no es duplicado
+      if (open && open.id !== dto.id) {
+        throw new ConflictException({ code: 'ALREADY_INSIDE', message: `La placa ${normalizePlate(dto.vehicle.plate)} ya está dentro (folio ${open.folio})`, orderId: open.id, receivedAt: open.receivedAt });
+      }
+    }    const c = dto.client;
     const hasClient = !!(c && (c.name || c.phone || c.email));
     return this.repo.create({
       tenantId: user.tenantId,
@@ -61,11 +71,12 @@ export class OrdersService {
       assignedToId: dto.assignedToId,
       items: lines,
       totals,
-      payment: dto.payment ? { ...dto.payment, amount: dto.payment.amount ?? totals.total } : null,
+      timed,
+      payment: dto.payment && !(timed && totals.total <= 0) ? { ...dto.payment, amount: dto.payment.amount ?? totals.total } : null,
     });
   }
 
-  list(user: AuthUser, q: { status?: string; active?: string; archived?: string; search?: string; from?: string; to?: string; limit?: string }) {
+  list(user: AuthUser, q: { status?: string; active?: string; archived?: string; timed?: string; search?: string; from?: string; to?: string; limit?: string }) {
     const own = hasPerm(user, 'orders:own_only');          // solo las asignadas
     const prices = hasPerm(user, 'orders:prices');          // puede ver montos
     const limit = Math.min(Math.max(Number(q.limit) || 100, 1), 200);
@@ -79,6 +90,7 @@ export class OrdersService {
         to: q.to ? new Date(q.to) : undefined,
         assignedToId: own ? user.sub : undefined,
         archived: q.archived === 'true',
+        timed: q.timed === 'true',
         limit,
       })
       .then((rows) =>
@@ -125,6 +137,8 @@ export class OrdersService {
       });
     }
     if (!canTransition(o.status, to)) throw new BadRequestException(`No se puede pasar de ${o.status} a ${to}`);
+    // Estacionamiento: finalizar sin haber dado salida calcula el cobro en ese momento
+    if (to === 'FINALIZADO' && o.timed && !o.exitAt) await this.checkout(user, id, atRaw);
     try {
       const updated = await this.repo.applyStatus({
         tenantId: user.tenantId, id, from: o.status, to, userId: user.sub, note, at,
@@ -225,6 +239,29 @@ export class OrdersService {
     if (totals.total + 0.005 < paid) throw new BadRequestException('El nuevo total sería menor a lo ya cobrado');
     await this.repo.updateItemPrice(user.tenantId, id, itemId, user.sub, unitPrice, totals);
     return this.get(user, id);
+  }
+
+  /**
+   * Salida del estacionamiento: calcula el importe de los servicios por tiempo con la estancia (entrada -> `at`).
+   * Mientras no haya cobros se puede recalcular (si el cliente tarda en pagar); con cobros registrados queda fijo.
+   */
+  async checkout(user: AuthUser, id: string, atRaw?: string) {
+    const o = await this.load(user, id);
+    if (!o.timed) throw new BadRequestException('Esta orden no se cobra por tiempo');
+    const paid = o.payments.reduce((s: number, p: any) => s + Number(p.amount), 0);
+    const frozen = !!o.exitAt && (paid > 0.005 || normalizeStatus(o.status) === 'FINALIZADO');
+    const exitAt: Date = frozen ? new Date(o.exitAt) : clampTime(atRaw);
+    if (!frozen) {
+      const rates = await this.repo.timeRates(user.tenantId, o.items.map((x: any) => x.serviceId));
+      const minutes = stayMinutes(new Date(o.receivedAt), exitAt);
+      const prices = new Map<string, number>();
+      for (const it of o.items) { const r = rates.get(it.serviceId); if (r) prices.set(it.id, timeFee(minutes, r)); }
+      const lines = o.items.map((x: any) => ({ unitPrice: prices.get(x.id) ?? Number(x.unitPrice), quantity: x.quantity }));
+      const totals = computeTotals(lines, Number(o.discount), Number(o.taxRate));
+      await this.repo.setTimedCharge(user.tenantId, id, user.sub, exitAt, prices, totals);
+    }
+    const order = await this.get(user, id);
+    return { ...order, stayMinutes: stayMinutes(new Date(o.receivedAt), exitAt) };
   }
 
   /** Enlaces wa.me y mailto: con mensaje precargado. El empleado solo confirma el envio. */

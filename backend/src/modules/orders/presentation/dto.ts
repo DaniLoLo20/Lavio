@@ -79,3 +79,8 @@ export class EditVehicleDto {
   @IsOptional() @IsString() @MaxLength(60) model?: string;
   @IsOptional() @IsString() @MaxLength(40) color?: string;
 }
+
+export class CheckoutDto {
+  /** Momento real de salida (ISO); por defecto ahora */
+  @IsOptional() @IsDateString() at?: string;
+}

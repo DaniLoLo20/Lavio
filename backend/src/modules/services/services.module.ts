@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsNumber, IsOptional, IsString, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuthUser, CurrentUser, Perms, PermsAny, Roles } from '../../common/guards';
 
@@ -11,6 +11,12 @@ class CreateServiceDto {
   @IsOptional() @IsBoolean() isActive?: boolean;
   /** false = no pide placa ni datos del vehículo */
   @IsOptional() @IsBoolean() requiresVehicle?: boolean;
+  /** FIXED = precio fijo; TIME = por tiempo (price = tarifa por hora) */
+  @IsOptional() @IsIn(['FIXED', 'TIME']) billing?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(1440) fractionMinutes?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(240) toleranceMinutes?: number;
+  /** Tope por 24 h; null lo quita */
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) maxDaily?: number | null;
 }
 class UpdateServiceDto {
   @IsOptional() @IsString() @MinLength(2) name?: string;
@@ -19,6 +25,12 @@ class UpdateServiceDto {
   @IsOptional() @IsBoolean() isActive?: boolean;
   /** false = no pide placa ni datos del vehículo */
   @IsOptional() @IsBoolean() requiresVehicle?: boolean;
+  /** FIXED = precio fijo; TIME = por tiempo (price = tarifa por hora) */
+  @IsOptional() @IsIn(['FIXED', 'TIME']) billing?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(1440) fractionMinutes?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(240) toleranceMinutes?: number;
+  /** Tope por 24 h; null lo quita */
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) maxDaily?: number | null;
 }
 
 @Injectable()

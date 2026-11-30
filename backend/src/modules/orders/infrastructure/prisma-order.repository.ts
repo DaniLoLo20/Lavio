@@ -2,7 +2,8 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.module';
 import { NewOrderInput, OrderFilter, WashOrderRepository } from '../domain/order.repository';
-import { formatFolio, generateCode, normalizePlate } from '../domain/order-rules';
+import { Totals, formatFolio, generateCode, normalizePlate } from '../domain/order-rules';
+import type { TimeRate } from '../domain/parking';
 
 const DETAIL = {
   vehicle: true,
@@ -102,6 +103,7 @@ export class PrismaOrderRepository extends WashOrderRepository {
           assignedToId: i.assignedToId ?? null,
           notes: i.notes,
           receivedAt,
+          timed: !!i.timed,
           ...i.totals,
           createdById: i.userId,
           items: { create: i.items.map((it) => ({ ...it, tenantId: i.tenantId })) },
@@ -122,7 +124,7 @@ export class PrismaOrderRepository extends WashOrderRepository {
   async findByCode(code: string) {
     return withVehicle(await this.prisma.washOrder.findFirst({
       where: { code, deletedAt: null },
-      include: { ...DETAIL, tenant: { select: { name: true, logoPath: true } } },
+      include: { ...DETAIL, tenant: { select: { name: true, logoPath: true, taxRate: true, currency: true, businessType: true } } },
     }));
   }
 
@@ -136,6 +138,7 @@ export class PrismaOrderRepository extends WashOrderRepository {
         // activas = por finalizar + finalizadas en las ultimas 36 h (las mas viejas se ven en el historial)
         ...(f.active ? { AND: [{ OR: [{ status: { in: ['RECIBIDO', 'EN_ESPERA', 'EN_PROCESO', 'SECADO'] as any } }, { status: { in: ['FINALIZADO', 'ENTREGADO'] as any }, finishedAt: { gte: new Date(Date.now() - 36 * 3600_000) } }] }] } : {}),
         archivedAt: f.archived ? { not: null } : null,
+        ...(f.timed ? { timed: true } : {}),
         ...(f.assignedToId ? { assignedToId: f.assignedToId } : {}),
         ...(f.from || f.to ? { receivedAt: { ...(f.from ? { gte: f.from } : {}), ...(f.to ? { lt: f.to } : {}) } } : {}),
         ...(search
@@ -153,7 +156,7 @@ export class PrismaOrderRepository extends WashOrderRepository {
         vehicle: true,
         client: { select: { id: true, name: true } },
         assignedTo: { select: { id: true, fullName: true } },
-        items: { select: { name: true, quantity: true } },
+        items: { select: { name: true, quantity: true, serviceId: true } },
         payments: { where: { deletedAt: null }, select: { amount: true, method: true } },
       },
       orderBy: { receivedAt: 'desc' },
@@ -257,6 +260,29 @@ export class PrismaOrderRepository extends WashOrderRepository {
 
   async activeServices(tenantId: string, ids: string[]) {
     const rows = await this.prisma.service.findMany({ where: { tenantId, id: { in: ids }, isActive: true, deletedAt: null } });
-    return rows.map((s) => ({ id: s.id, name: s.name, price: Number(s.price), requiresVehicle: s.requiresVehicle }));
+    return rows.map((s) => ({ id: s.id, name: s.name, price: Number(s.price), requiresVehicle: s.requiresVehicle, billing: s.billing }));
+  }
+
+  async openTimedByPlate(tenantId: string, plate: string) {
+    return this.prisma.washOrder.findFirst({
+      where: { tenantId, timed: true, deletedAt: null, status: { notIn: ['FINALIZADO', 'ENTREGADO'] as any }, vehicle: { plate } },
+      select: { id: true, folio: true, receivedAt: true },
+      orderBy: { receivedAt: 'desc' },
+    });
+  }
+
+  async timeRates(tenantId: string, ids: string[]) {
+    const rows = await this.prisma.service.findMany({ where: { tenantId, id: { in: ids }, billing: 'TIME' } });
+    return new Map<string, TimeRate>(rows.map((s) => [s.id, { price: Number(s.price), fractionMinutes: s.fractionMinutes, toleranceMinutes: s.toleranceMinutes, maxDaily: s.maxDaily == null ? null : Number(s.maxDaily) }]));
+  }
+
+  async setTimedCharge(tenantId: string, orderId: string, userId: string, exitAt: Date, prices: Map<string, number>, totals: Totals) {
+    await this.prisma.$transaction(async (tx) => {
+      for (const [itemId, unitPrice] of prices) {
+        const it = await tx.washOrderItem.findFirst({ where: { id: itemId, orderId, tenantId } });
+        if (it) await tx.washOrderItem.update({ where: { id: itemId }, data: { unitPrice, total: Math.round(unitPrice * it.quantity * 100) / 100 } });
+      }
+      await tx.washOrder.update({ where: { id: orderId }, data: { ...totals, exitAt, updatedById: userId } });
+    });
   }
 }

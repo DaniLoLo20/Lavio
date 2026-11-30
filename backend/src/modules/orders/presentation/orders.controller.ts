@@ -5,9 +5,9 @@ import { diskStorage } from 'multer';
 import { randomUUID } from 'crypto';
 import { mkdirSync, promises as fsp } from 'fs';
 import { join } from 'path';
-import { AuthUser, CurrentUser, Perms } from '../../../common/guards';
+import { AuthUser, CurrentUser, Perms, PermsAny } from '../../../common/guards';
 import { OrdersService } from '../application/orders.service';
-import { ArchiveDto, AssignDto, DeleteOrdersDto, EditVehicleDto, ChangeStatusDto, CreateOrderDto, ItemPriceDto, PaymentDto } from './dto';
+import { ArchiveDto, CheckoutDto, AssignDto, DeleteOrdersDto, EditVehicleDto, ChangeStatusDto, CreateOrderDto, ItemPriceDto, PaymentDto } from './dto';
 
 const UPLOAD_DIR = () => process.env.UPLOAD_DIR || '/storage/uploads';
 const EXT: Record<string, string> = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic' };
@@ -34,6 +34,9 @@ export class OrdersController {
 
   @Perms('orders:archive') @Post('archive')
   archive(@CurrentUser() u: AuthUser, @Body() dto: ArchiveDto) { return this.svc.archive(u, dto.ids.slice(0, 200), dto.archived); }
+
+  @PermsAny('orders:collect', 'orders:status') @Post(':id/checkout')
+  checkout(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CheckoutDto) { return this.svc.checkout(u, id, dto?.at); }
 
   @Perms('orders:view') @Get()
   list(@CurrentUser() u: AuthUser, @Query() q: any) { return this.svc.list(u, q); }

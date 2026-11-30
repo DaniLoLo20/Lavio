@@ -24,6 +24,7 @@ export const CATALOG: PermResource[] = [
       A('export', 'Exportar (CSV)'),
     ],
   },
+  { resource: 'parking', label: 'Estacionamiento (Lavio Park)', actions: [A('view', 'Registrar entradas y dar salida', 'También necesita Crear órdenes y Cobrar')] },
   { resource: 'washer', label: 'Vista de trabajo (lavadores)', actions: [A('view', 'Ver')] },
   { resource: 'cash', label: 'Caja', actions: [A('view', 'Ver'), A('create', 'Abrir caja y registrar movimientos'), A('delete', 'Eliminar movimientos'), A('close', 'Hacer corte'), A('tips', 'Registrar y pagar propinas'), A('export', 'Exportar (CSV)')] },
   { resource: 'finance', label: 'Finanzas', actions: [A('view', 'Ver'), A('export', 'Exportar (CSV)')] },
@@ -32,7 +33,7 @@ export const CATALOG: PermResource[] = [
   { resource: 'inventory', label: 'Inventario: productos y movimientos', actions: CRUD([A('adjust', 'Ajustar existencias')]) },
   { resource: 'suppliers', label: 'Proveedores', actions: CRUD() },
   { resource: 'purchases', label: 'Compras', actions: [A('view', 'Ver'), A('create', 'Crear'), A('export', 'Exportar (CSV)')] },
-  { resource: 'users', label: 'Usuarios', actions: CRUD() },
+  { resource: 'users', label: 'Usuarios', actions: CRUD([A('impersonate', 'Entrar como otro usuario', 'Para probar lo que ve un empleado sin cerrar tu sesión')]) },
   { resource: 'settings', label: 'Configuración de la empresa', actions: [A('view', 'Ver'), A('edit', 'Editar')] },
 ];
 

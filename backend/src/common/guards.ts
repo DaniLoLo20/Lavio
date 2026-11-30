@@ -18,6 +18,9 @@ export interface AuthUser {
   name: string;
   /** true cuando un superadmin entra a una empresa en modo soporte */
   impersonating?: boolean;
+  /** Entrar como otro usuario: id y nombre de quien realmente inicio sesion (superadmin o administrador) */
+  actorId?: string;
+  actorName?: string;
   /** Permisos vigentes del rol (los pone JwtStrategy en cada peticion; no viajan en el token) */
   perms?: string[];
 }

@@ -1,7 +1,8 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsEmail, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, MinLength } from 'class-validator';
-import { ContactPreference } from '@prisma/client';
+import { BusinessType, ContactPreference } from '@prisma/client';
+import { defaultServicesFor } from '../../common/business';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma/prisma.module';
 import { Roles } from '../../common/guards';
@@ -17,6 +18,7 @@ class CreateTenantDto {
   @IsOptional() @IsString() plan?: string;
   @IsOptional() @IsInt() @Min(1) @Max(1000) maxUsers?: number;
   @IsOptional() @IsBoolean() seedServices?: boolean;
+  @IsOptional() @IsEnum(BusinessType) businessType?: BusinessType;
 }
 
 class UpdateTenantDto {
@@ -26,6 +28,7 @@ class UpdateTenantDto {
   @IsOptional() @IsInt() @Min(1) @Max(1000) maxUsers?: number;
   @IsOptional() @IsNumber() @Min(0) @Max(100) taxRate?: number;
   @IsOptional() @IsString() @Length(3, 3) currency?: string;
+  @IsOptional() @IsEnum(BusinessType) businessType?: BusinessType;
 }
 
 class PlatformUserDto {
@@ -57,12 +60,6 @@ class PlatformClientUpdateDto {
   @IsOptional() @IsEnum(ContactPreference) contactPreference?: ContactPreference;
 }
 
-const DEFAULT_SERVICES: [string, string, number][] = [
-  ['Lavado Básico', 'Exterior y enjuague', 120],
-  ['Lavado Premium', 'Exterior, interior y llantas', 220],
-  ['Aspirado', 'Aspirado completo interior', 60],
-];
-
 @Injectable()
 export class PlatformService {
   constructor(private prisma: PrismaService) {}
@@ -82,7 +79,7 @@ export class PlatformService {
       const all = totals.find((x) => x.tenantId === t.id);
       const r = recent.find((x) => x.tenantId === t.id);
       return {
-        id: t.id, name: t.name, slug: t.slug, isActive: t.isActive, plan: t.plan, maxUsers: t.maxUsers,
+        id: t.id, name: t.name, slug: t.slug, isActive: t.isActive, businessType: t.businessType, plan: t.plan, maxUsers: t.maxUsers,
         taxRate: Number(t.taxRate), currency: t.currency, createdAt: t.createdAt, logoUrl: t.logoPath ? `/api/uploads/${t.logoPath}` : null,
         users: t._count.users, orders: all?._count ?? 0, lastOrderAt: all?._max.receivedAt ?? null,
         orders30d: r?._count ?? 0, sales30d: Number(r?._sum.total ?? 0),
@@ -98,9 +95,9 @@ export class PlatformService {
     const t = await this.prisma.tenant.create({
       data: {
         name: dto.name, slug: dto.slug, taxRate: dto.taxRate ?? 16, currency: (dto.currency ?? 'MXN').toUpperCase(),
-        plan: dto.plan ?? 'free', maxUsers: dto.maxUsers ?? 10,
+        plan: dto.plan ?? 'free', maxUsers: dto.maxUsers ?? 10, businessType: dto.businessType ?? 'AUTOLAVADO',
         users: { create: { roleId: role.id, email: dto.adminEmail.toLowerCase().trim(), fullName: dto.adminName, passwordHash: await bcrypt.hash(dto.adminPassword, 10) } },
-        ...(dto.seedServices !== false ? { services: { create: DEFAULT_SERVICES.map(([name, description, price]) => ({ name, description, price })) } } : {}),
+        ...(dto.seedServices !== false ? { services: { create: defaultServicesFor(dto.businessType ?? 'AUTOLAVADO') } } : {}),
       },
     });
     return { id: t.id, slug: t.slug, name: t.name };

@@ -30,6 +30,13 @@ export class AuthController {
     return this.auth.me(user);
   }
 
+  /** Entrar como un usuario concreto (superadmin o quien tenga users:impersonate) */
+  @ApiBearerAuth()
+  @Post('impersonate-user/:userId')
+  impersonateUser(@CurrentUser() user: AuthUser, @Param('userId', ParseUUIDPipe) userId: string) {
+    return this.auth.impersonateUser(user, userId);
+  }
+
   @ApiBearerAuth()
   @Roles('SUPERADMIN')
   @Post('impersonate/:tenantId')

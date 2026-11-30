@@ -25,7 +25,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(p: AuthUser): Promise<AuthUser> {
-    const k = `${p.sub}:${p.tenantId}:${p.impersonating ? 1 : 0}`;
+    const k = `${p.sub}:${p.tenantId}:${p.impersonating ? 1 : 0}:${p.actorId ?? ''}`;
     const hit = this.cache.get(k);
     if (hit && hit.exp > Date.now()) {
       if (!hit.ok) throw new UnauthorizedException();
@@ -46,6 +46,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         role = 'ADMIN';
         perms = admin?.permissions ?? [];
       }
+    }
+    if (ok && p.actorId) {
+      // "Entrar como": quien inicio sesion debe seguir activo y ser superadmin o tener users:impersonate en esa empresa
+      const actor = await this.prisma.user.findFirst({ where: { id: p.actorId, isActive: true, deletedAt: null }, select: { tenantId: true, role: { select: { name: true, permissions: true } } } });
+      ok = !!actor && (actor.role.name === 'SUPERADMIN' || (actor.tenantId === p.tenantId && actor.role.permissions.includes('users:impersonate')));
     }
     if (this.cache.size > 5000) this.cache.clear();
     this.cache.set(k, { ok, role, perms, exp: Date.now() + TTL_MS });

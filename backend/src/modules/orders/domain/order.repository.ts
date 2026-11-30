@@ -1,3 +1,7 @@
+import type { TimeRate } from './parking';
+
+export interface ServiceInfo { id: string; name: string; price: number; requiresVehicle: boolean; billing: string }
+
 import { Totals, StatusTimes, OrderStatusValue } from './order-rules';
 
 export interface NewOrderInput {
@@ -16,10 +20,14 @@ export interface NewOrderInput {
   items: { serviceId: string; name: string; unitPrice: number; quantity: number; total: number }[];
   totals: Totals;
   payment?: { method: string; amount: number; reference?: string } | null;
+  /** Lleva servicios cobrados por tiempo (estacionamiento) */
+  timed?: boolean;
 }
 
 export interface OrderFilter {
   tenantId: string;
+  /** Solo las de estacionamiento (cobro por tiempo) */
+  timed?: boolean;
   status?: string;
   active?: boolean;
   search?: string;
@@ -51,5 +59,11 @@ export abstract class WashOrderRepository {
   abstract setArchived(tenantId: string, ids: string[], archived: boolean, userId: string): Promise<number>;
   abstract washerBelongsToTenant(tenantId: string, userId: string): Promise<boolean>;
   abstract tenantSettings(tenantId: string): Promise<{ taxRate: number; countryCode: string; name: string }>;
-  abstract activeServices(tenantId: string, ids: string[]): Promise<{ id: string; name: string; price: number; requiresVehicle: boolean }[]>;
+  abstract activeServices(tenantId: string, ids: string[]): Promise<ServiceInfo[]>;
+  /** Tarifas por tiempo de esos servicios (aunque ya esten inactivos: la orden se abrio con ellos). */
+  /** Estancia abierta (sin finalizar) de esa placa: evita registrar dos veces la misma entrada. */
+  abstract openTimedByPlate(tenantId: string, plate: string): Promise<{ id: string; folio: string; receivedAt: Date } | null>;
+  abstract timeRates(tenantId: string, ids: string[]): Promise<Map<string, TimeRate>>;
+  /** Fija la salida y los importes calculados por tiempo. */
+  abstract setTimedCharge(tenantId: string, orderId: string, userId: string, exitAt: Date, prices: Map<string, number>, totals: Totals): Promise<void>;
 }

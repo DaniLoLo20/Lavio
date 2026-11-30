@@ -51,6 +51,19 @@ async function main() {
   });
 
   if (process.env.SEED_DEMO === 'false') return;
+
+  // Demo de Lavio Park (estacionamiento): se crea una sola vez
+  if (!(await prisma.tenant.findUnique({ where: { slug: 'park' } }))) {
+    const park = await prisma.tenant.create({ data: { name: 'Estacionamiento Demo', slug: 'park', businessType: 'ESTACIONAMIENTO' } });
+    await prisma.user.create({ data: { tenantId: park.id, roleId: admin.id, email: 'admin@park.com', passwordHash: await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD || 'Admin123!', 10), fullName: 'Administrador Park' } });
+    await prisma.service.createMany({
+      data: [
+        { tenantId: park.id, name: 'Estacionamiento por hora', description: 'Fracción de 15 min, 10 min de tolerancia', price: 20, billing: 'TIME', fractionMinutes: 15, toleranceMinutes: 10, maxDaily: 180 },
+        { tenantId: park.id, name: 'Pensión por día', description: 'Tarifa fija por 24 h', price: 150 },
+      ],
+    });
+    console.log('Seed demo Park creado: admin@park.com');
+  }
   if (await prisma.tenant.findUnique({ where: { slug: 'demo' } })) return;
 
   const tenant = await prisma.tenant.create({ data: { name: 'Autolavado Demo', slug: 'demo' } });
