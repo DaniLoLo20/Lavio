@@ -10,6 +10,7 @@ const CRUD = (extra: PermAction[] = []): PermAction[] => [A('view', 'Ver'), A('c
 
 export const CATALOG: PermResource[] = [
   { resource: 'dashboard', label: 'Dashboard', actions: [A('view', 'Ver')] },
+  { resource: 'voice', label: 'Modo Voz', actions: [A('use', 'Activar Modo Voz', 'Permite usar el micrófono para dictar órdenes y ventas (autolavado, estacionamiento y papelería)')] },
   {
     resource: 'orders', label: 'Órdenes y punto de venta',
     actions: [
@@ -45,7 +46,7 @@ export const RESTRICTIONS = ['orders:own_only'];
 export const ADMIN_PERMS = ALL_TENANT_PERMS.filter((p) => !RESTRICTIONS.includes(p));
 
 /** Lo que podía hacer el lavador antes de existir los roles configurables. */
-export const WASHER_DEFAULT_PERMS = ['orders:view', 'orders:status', 'orders:photos', 'orders:notify', 'orders:own_only', 'washer:view'];
+export const WASHER_DEFAULT_PERMS = ['orders:view', 'orders:status', 'orders:photos', 'orders:notify', 'orders:own_only', 'washer:view', 'voice:use'];
 
 export const isValidPerm = (p: string) => ALL_TENANT_PERMS.includes(p);
 

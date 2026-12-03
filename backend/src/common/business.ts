@@ -15,6 +15,15 @@ export function defaultServicesFor(type: BusinessType): Prisma.ServiceCreateWith
       { name: 'Afinación', description: 'Bujías, filtros y limpieza', price: 1800 },
     ];
   }
+  if (type === 'PAPELERIA') {
+    return [
+      { name: 'Cuaderno profesional', description: 'Cuaderno de 100 hojas tamaño carta', price: 35, requiresVehicle: false },
+      { name: 'Pluma BIC azul', description: 'Pluma de tinta azul', price: 8, requiresVehicle: false },
+      { name: 'Folder carta', description: 'Folder de cartulina tamaño carta', price: 12, requiresVehicle: false },
+      { name: 'Resma de papel', description: '500 hojas de papel bond 75 g', price: 120, requiresVehicle: false },
+      { name: 'Pliego de cartulina', description: 'Cartulina de colores 50×65 cm', price: 15, requiresVehicle: false },
+    ];
+  }
   return [
     { name: 'Lavado Básico', description: 'Exterior y enjuague', price: 120 },
     { name: 'Lavado Premium', description: 'Exterior, interior y llantas', price: 220 },

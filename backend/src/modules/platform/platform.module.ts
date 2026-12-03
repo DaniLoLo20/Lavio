@@ -19,6 +19,7 @@ class CreateTenantDto {
   @IsOptional() @IsInt() @Min(1) @Max(1000) maxUsers?: number;
   @IsOptional() @IsBoolean() seedServices?: boolean;
   @IsOptional() @IsEnum(BusinessType) businessType?: BusinessType;
+  // PAPELERIA: punto de venta de productos sin vehiculo
 }
 
 class UpdateTenantDto {
