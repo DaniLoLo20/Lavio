@@ -3,6 +3,7 @@ import { Volume2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { DEFAULT_VOICE_SETTINGS, VOICE_LANGS, resetVoiceSettings, saveVoiceSettings, speechOpts, useVoiceSettings, type VoiceSettings } from '@/lib/voice/settings';
 import { spanishVoices, speak, voiceGender, type VoiceGender } from '@/lib/voice/speech';
+import { cn } from '@/lib/utils';
 
 const GENDER_LABEL: Record<VoiceGender, string> = { female: 'Mujer', male: 'Hombre', unknown: 'sin identificar' };
 
@@ -50,6 +51,41 @@ export function VoiceSettingsForm() {
   const shownVoices = s.gender === 'any' ? voices : voices.filter((v) => voiceGender(v) === s.gender || (voiceGender(v) === 'unknown' && !voices.some((x) => voiceGender(x) === s.gender)));
   return (
     <div className="divide-y">
+      {/* ── Wake word ── */}
+      <div className="pb-4">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold">Palabra de activación "Lavio"</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              La app escucha pasivamente. Di <span className="font-semibold text-foreground">«Lavio»</span> y luego tu comando:
+              «nueva orden», «abrir caja», «ver órdenes», «buscar cliente…», etc.
+              Requiere micrófono siempre activo (como Alexa).
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={s.wakeWordEnabled}
+            aria-label="Activar palabra de activación Lavio"
+            onClick={() => set({ wakeWordEnabled: !s.wakeWordEnabled })}
+            className={cn(
+              'relative mt-0.5 h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              s.wakeWordEnabled ? 'bg-primary' : 'bg-black/20 dark:bg-white/20',
+            )}
+          >
+            <span className={cn('block h-4 w-4 rounded-full bg-white shadow-sm transition-transform', s.wakeWordEnabled ? 'translate-x-5' : 'translate-x-0.5')} />
+          </button>
+        </div>
+        {s.wakeWordEnabled && (
+          <div className="mt-2 rounded-xl bg-primary/5 px-3 py-2 text-xs text-primary dark:bg-primary/10">
+            <p className="font-medium">Comandos disponibles en este dispositivo:</p>
+            <p className="mt-0.5 text-muted-foreground">
+              «Nueva orden» · «Nueva venta» · «Abrir caja» · «Ver órdenes» · «Dashboard» ·
+              «Inventario» · «Compras» · «Clientes» · «Servicios» · «Finanzas» · «Usuarios» · «Configuración»
+            </p>
+          </div>
+        )}
+      </div>
       <div className="pb-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Forma de captura</p>
         <div className="mt-2 grid gap-2" role="radiogroup" aria-label="Forma de captura">
@@ -104,7 +140,7 @@ export function VoiceSettingsForm() {
       </div>
       <div className="flex flex-wrap gap-2 pt-3">
         <Button type="button" variant="outline" size="sm" onClick={() => speak('Así suena la guía del Modo Voz. ¿Cuál es la placa del vehículo?', speechOpts(s))}><Volume2 className="h-4 w-4" />Probar voz</Button>
-        <Button type="button" variant="outline" size="sm" onClick={resetFabPosition}>Restablecer posición del botón</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => resetFabPosition()}>Restablecer posición del botón</Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => { if (JSON.stringify(s) !== JSON.stringify(DEFAULT_VOICE_SETTINGS)) resetVoiceSettings(); }}>Valores originales</Button>
       </div>
       <p className="pt-2 text-xs text-muted-foreground">Estos ajustes solo aplican a este dispositivo.</p>

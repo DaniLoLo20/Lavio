@@ -13,6 +13,7 @@ import { Button } from '@/components/ui';
 import { BRAND, Splash, TenantMark, brandFor } from '@/components/brand';
 import { OfflineBanner, SyncBadge } from '@/components/sync-provider';
 import { VoiceFab } from '@/components/voice-mode';
+import { WakeWordProvider } from '@/components/wake-word-provider';
 import { useSyncState } from '@/lib/offline/sync';
 
 const OPEN_KEY = 'al_menu_open';
@@ -82,11 +83,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const subtitle = user.role === 'SUPERADMIN' ? 'Plataforma' : user.tenant.name;
   const brandName = user.role === 'SUPERADMIN' ? BRAND.name : brandFor(user.tenant.businessType).brand;
   // Barra inferior (celular): hasta 4 accesos directos + "Menú" con todo lo demás
-  const QUICK = ['/dashboard', '/pos', '/orders', '/washer', '/cash'];
+  const QUICK = ['/dashboard', '/pos', '/shop', '/orders', '/washer', '/cash'];
   // con un orden definido, la barra inferior respeta ese orden (las 4 primeras secciones permitidas)
   const quick = flat.length <= 5 ? flat : layout?.length ? flat.slice(0, 4) : [...QUICK.map((h) => flat.find((i) => i.href === h)).filter(Boolean) as MenuItem[], ...flat].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
 
   return (
+    <WakeWordProvider>
     <div className="min-h-screen md:flex">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card md:flex print:hidden">
         <div className="flex items-center gap-3 border-b px-4 py-4">
@@ -136,7 +138,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           )}
         </main>
 
-        {can('orders:create') && user.role !== 'SUPERADMIN' && !path.startsWith('/pos') && !path.startsWith('/cash') && <VoiceFab onClick={() => router.push('/pos?voice=1')} />}
+        {can('orders:create') && can('voice:use') && user.role !== 'SUPERADMIN' && !path.startsWith('/pos') && !path.startsWith('/shop') && !path.startsWith('/cash') && (
+          <VoiceFab onClick={() => router.push((user.tenant.businessType === 'PAPELERIA' ? '/shop' : '/pos') + '?voice=1')} />
+        )}
 
         <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
           {quick.map((n) => (
@@ -161,5 +165,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       )}
     </div>
+    </WakeWordProvider>
   );
 }

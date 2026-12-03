@@ -2,13 +2,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
-const KEY = 'al_fab_pos';
+const DEFAULT_KEY = 'al_fab_pos';
 export const FAB_RESET_EVENT = 'al-fab-reset';
 
 /** Restablece la posición del botón flotante a su lugar original. */
-export function resetFabPosition() {
-  try { localStorage.removeItem(KEY); } catch { /* sin almacenamiento */ }
-  window.dispatchEvent(new Event(FAB_RESET_EVENT));
+export function resetFabPosition(storageKey?: string) {
+  const key = typeof storageKey === 'string' ? storageKey : DEFAULT_KEY;
+  try { localStorage.removeItem(key); } catch { /* sin almacenamiento */ }
+  window.dispatchEvent(new CustomEvent(FAB_RESET_EVENT, { detail: key }));
 }
 
 interface Props {
@@ -16,6 +17,8 @@ interface Props {
   label: string;
   /** Posición inicial (px desde la esquina superior izquierda) según el tamaño de pantalla y del botón */
   defaultPos: (vw: number, vh: number, w: number, h: number) => { x: number; y: number };
+  /** Clave de localStorage para recordar la posición. Usar una distinta por página evita colisiones. */
+  storageKey?: string;
   className?: string;
   children: React.ReactNode;
 }
@@ -25,13 +28,13 @@ interface Props {
  * La posición se guarda en el dispositivo (como proporción de la pantalla) y se ajusta si cambia el tamaño.
  * Un toque corto lo activa; arrastrar más de 6 px solo lo mueve.
  */
-export function DraggableFab({ onActivate, label, defaultPos, className, children }: Props) {
+export function DraggableFab({ onActivate, label, defaultPos, storageKey = DEFAULT_KEY, className, children }: Props) {
   const ref = useRef<HTMLButtonElement>(null);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
-  const last = useRef<{ x: number; y: number } | null>(null); // ultima posicion del arrastre (sin depender del render)
+  const last = useRef<{ x: number; y: number } | null>(null);
 
   const clamp = useCallback((x: number, y: number) => {
     const r = ref.current?.getBoundingClientRect();
@@ -44,19 +47,20 @@ export function DraggableFab({ onActivate, label, defaultPos, className, childre
     const w = r?.width ?? 56, h = r?.height ?? 56;
     let next: { x: number; y: number } | null = null;
     try {
-      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      const s = JSON.parse(localStorage.getItem(storageKey) || 'null');
       if (s && typeof s.fx === 'number' && typeof s.fy === 'number') next = { x: s.fx * window.innerWidth, y: s.fy * window.innerHeight };
     } catch { /* posición guardada inválida */ }
     const p = next ?? defaultPos(window.innerWidth, window.innerHeight, w, h);
     setPos(clamp(p.x, p.y));
-  }, [clamp, defaultPos]);
+  }, [clamp, defaultPos, storageKey]);
 
   useEffect(() => {
     place();
     const onResize = () => setPos((p) => (p ? clamp(p.x, p.y) : p));
+    const onReset = (e: Event) => { if (!(e instanceof CustomEvent) || e.detail === storageKey) place(); };
     window.addEventListener('resize', onResize);
-    window.addEventListener(FAB_RESET_EVENT, place);
-    return () => { window.removeEventListener('resize', onResize); window.removeEventListener(FAB_RESET_EVENT, place); };
+    window.addEventListener(FAB_RESET_EVENT, onReset);
+    return () => { window.removeEventListener('resize', onResize); window.removeEventListener(FAB_RESET_EVENT, onReset); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -88,7 +92,7 @@ export function DraggableFab({ onActivate, label, defaultPos, className, childre
           setTimeout(() => { suppressClick.current = false; }, 0);
           const p = last.current;
           // se guarda la posicion calculada (no el rectangulo, que mientras se arrastra esta agrandado)
-          if (p) { try { localStorage.setItem(KEY, JSON.stringify({ fx: p.x / window.innerWidth, fy: p.y / window.innerHeight })); } catch { /* sin almacenamiento */ } }
+          if (p) { try { localStorage.setItem(storageKey, JSON.stringify({ fx: p.x / window.innerWidth, fy: p.y / window.innerHeight })); } catch { /* sin almacenamiento */ } }
         }
       }}
       onPointerCancel={() => { drag.current = null; setDragging(false); }}

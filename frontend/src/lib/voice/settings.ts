@@ -29,6 +29,8 @@ export interface VoiceSettings {
   gender: 'any' | 'female' | 'male';
   /** Nombre exacto de una voz instalada ('' = automática) */
   voiceName: string;
+  /** Escucha pasiva de la palabra de activación "Lavio" (tipo Alexa). Solo este dispositivo. */
+  wakeWordEnabled: boolean;
 }
 
 export const DEFAULT_VOICE_SETTINGS: VoiceSettings = {
@@ -46,6 +48,7 @@ export const DEFAULT_VOICE_SETTINGS: VoiceSettings = {
   pauseMs: 0,
   gender: 'any',
   voiceName: '',
+  wakeWordEnabled: false,
 };
 
 export const VOICE_LANGS: [string, string][] = [
@@ -77,6 +80,7 @@ function sanitize(p: Partial<VoiceSettings>): VoiceSettings {
     pauseMs: num(p.pauseMs, 0, 1000, d.pauseMs),
     gender: p.gender === 'female' || p.gender === 'male' ? p.gender : 'any',
     voiceName: typeof p.voiceName === 'string' ? p.voiceName.slice(0, 200) : '',
+    wakeWordEnabled: bool(p.wakeWordEnabled, d.wakeWordEnabled),
   };
 }
 

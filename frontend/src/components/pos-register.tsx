@@ -618,7 +618,7 @@ export function PosRegister({ cashMode = false }: { cashMode?: boolean }) {
       )}
 
       {/* Modo Voz */}
-      {!cashMode && <VoiceFab ctx="pos" onClick={() => setVoiceOpen(true)} />}
+      {!cashMode && can('voice:use') && <VoiceFab ctx="pos" onClick={() => setVoiceOpen(true)} />}
       <VoiceMode
         open={voiceOpen}
         onClose={() => setVoiceOpen(false)}

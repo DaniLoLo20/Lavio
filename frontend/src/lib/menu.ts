@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeftRight, BarChart3, ListOrdered, Boxes, Building, Building2, ClipboardList, Cog, Droplets, LineChart, Package, Settings, ShieldCheck, ShoppingCart, Sparkles, SquareParking, Tags, Truck, UserRound, Users, Wallet } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, ListOrdered, Boxes, Building, Building2, ClipboardList, Cog, Droplets, LineChart, Package, Settings, ShieldCheck, ShoppingCart, Sparkles, SquareParking, Store, Tags, Truck, UserRound, Users, Wallet } from 'lucide-react';
 
 export interface MenuItem {
   href: string;
@@ -27,7 +27,8 @@ export const TENANT_MENU: MenuEntry[] = [
   item({ href: '/dashboard', label: 'Dashboard', icon: BarChart3, perm: 'dashboard:view' }),
   group('ops', 'Operación', ClipboardList, [
     { href: '/parking', label: 'Estacionamiento', icon: SquareParking, perm: 'parking:view', giros: ['ESTACIONAMIENTO'] },
-    { href: '/pos', label: 'Nueva orden', icon: ShoppingCart, perm: 'orders:create' },
+    { href: '/shop', label: 'Punto de venta', icon: Store, perm: 'orders:create', giros: ['PAPELERIA'] },
+    { href: '/pos', label: 'Nueva orden', icon: ShoppingCart, perm: 'orders:create', giros: ['AUTOLAVADO', 'TALLER'] },
     { href: '/orders', label: 'Órdenes', icon: ClipboardList, perm: 'orders:view', hideIf: 'orders:own_only' },
     { href: '/washer', label: 'Lavadores', icon: Droplets, perm: 'washer:view', altLabel: { ifPerm: 'orders:own_only', label: 'Mis órdenes' } },
   ]),

@@ -111,7 +111,7 @@ export default function PlatformPage() {
                 <div><Label>Plan</Label><Input value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })} /></div>
                 <div><Label>Máx. usuarios</Label><Input type="number" min="1" value={f.maxUsers} onChange={(e) => setF({ ...f, maxUsers: e.target.value })} /></div>
               </div>
-              <p className="text-xs text-muted-foreground">{f.businessType === 'ESTACIONAMIENTO' ? 'Se crea la tarifa por hora (fracción de 15 min) y la pensión por día.' : f.businessType === 'TALLER' ? 'Se crean 3 servicios de taller de ejemplo.' : 'Se crean 3 servicios básicos de ejemplo.'}</p>
+              <p className="text-xs text-muted-foreground">{f.businessType === 'ESTACIONAMIENTO' ? 'Se crea la tarifa por hora (fracción de 15 min) y la pensión por día.' : f.businessType === 'TALLER' ? 'Se crean 3 servicios de taller de ejemplo.' : f.businessType === 'PAPELERIA' ? 'Se crean 5 productos de papelería de ejemplo. El POS no pedirá datos de vehículo.' : 'Se crean 3 servicios básicos de ejemplo.'}</p>
               <ErrorText error={create.error} />
               <Button disabled={create.isPending}>Crear empresa</Button>
             </form>

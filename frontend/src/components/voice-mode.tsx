@@ -79,9 +79,11 @@ const listJoin = (a: string[]) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1
 export function VoiceFab({ onClick, ctx = 'global' }: { onClick: () => void; ctx?: 'pos' | 'global' }) {
   const defaultPos = useCallback((vw: number, vh: number, w: number, h: number) => {
     return vw >= 768 ? { x: vw - w - 24, y: vh - h - 24 } : { x: vw - w - 16, y: vh - h - 80 };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx]);
+  const key = ctx === 'pos' ? 'al_fab_pos' : 'al_fab_voice';
   return (
-    <DraggableFab label="Activar Modo Voz" onActivate={onClick} defaultPos={defaultPos} className="flex h-14 items-center gap-2 rounded-full bg-primary px-4 text-primary-foreground shadow-lg shadow-primary/30">
+    <DraggableFab label="Activar Modo Voz" onActivate={onClick} defaultPos={defaultPos} storageKey={key} className="flex h-14 items-center gap-2 rounded-full bg-primary px-4 text-primary-foreground shadow-lg shadow-primary/30">
       <Mic className="h-6 w-6" />
       <span className="hidden text-sm font-semibold sm:inline">Activar Modo Voz</span>
     </DraggableFab>

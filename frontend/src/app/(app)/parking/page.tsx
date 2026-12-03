@@ -13,6 +13,7 @@ import { Button, Empty, ErrorText, Input } from '@/components/ui';
 import { Glass, GlassPage, Mini, Section, Segmented } from '@/components/glass';
 import { ParkingTicketActions, ParkingTicketView, rateText } from '@/components/parking-ticket';
 import { QrScanner, codeFromScan } from '@/components/qr-scanner';
+import { VoiceFab } from '@/components/voice-mode';
 
 type Tab = 'in' | 'out' | 'inside' | 'history';
 const hour = (d: string | Date) => new Date(d).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
@@ -96,6 +97,9 @@ export default function ParkingPage() {
 
       {ticket && user && <TicketModal order={ticket.order} fresh={ticket.fresh} rate={rateFor(ticket.order)} onClose={() => setTicket(null)} />}
       {exit && <ExitModal order={exit} cur={cur} rate={rateFor(exit)} onClose={() => { setExit(null); refresh(); }} />}
+
+      {/* Modo voz: solo para quien tenga el permiso */}
+      {can('voice:use') && <VoiceFab ctx="pos" onClick={() => window.dispatchEvent(new CustomEvent('lavio:voice:parking'))} />}
     </GlassPage>
   );
 }
