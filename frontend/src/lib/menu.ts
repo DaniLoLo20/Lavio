@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeftRight, BarChart3, ListOrdered, Boxes, Building, Building2, ClipboardList, Cog, Droplets, LineChart, Package, Settings, ShieldCheck, ShoppingCart, Sparkles, SquareParking, Store, Tags, Truck, UserRound, Users, Wallet } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, ListOrdered, Boxes, Building, Building2, ClipboardList, Cog, Droplets, LineChart, Package, Settings, ShieldCheck, ShoppingCart, Sparkles, SquareParking, Store, Tags, Timer, Truck, UserRound, Users, Wallet } from 'lucide-react';
 
 export interface MenuItem {
   href: string;
@@ -13,12 +13,14 @@ export interface MenuItem {
   altLabel?: { ifPerm: string; label: string };
   /** Solo para estos giros de negocio (sin definir = todos) */
   giros?: string[];
+  /** Solo visible si Lavio Time está habilitado en la empresa */
+  requiresTime?: boolean;
 }
 export type MenuEntry =
   | { type: 'item'; item: MenuItem }
   | { type: 'group'; key: string; label: string; icon: LucideIcon; items: MenuItem[] };
 
-interface UserLike { role: string; permissions: string[]; tenant?: { businessType?: string } }
+interface UserLike { role: string; permissions: string[]; tenant?: { businessType?: string; timeEnabled?: boolean } }
 
 const item = (i: MenuItem): MenuEntry => ({ type: 'item', item: i });
 const group = (key: string, label: string, icon: LucideIcon, items: MenuItem[]): MenuEntry => ({ type: 'group', key, label, icon, items });
@@ -29,6 +31,7 @@ export const TENANT_MENU: MenuEntry[] = [
     { href: '/parking', label: 'Estacionamiento', icon: SquareParking, perm: 'parking:view', giros: ['ESTACIONAMIENTO'] },
     { href: '/shop', label: 'Punto de venta', icon: Store, perm: 'orders:create', giros: ['PAPELERIA'] },
     { href: '/pos', label: 'Nueva orden', icon: ShoppingCart, perm: 'orders:create', giros: ['AUTOLAVADO', 'TALLER'] },
+    { href: '/time', label: 'Recursos (Time)', icon: Timer, perm: 'time:view', requiresTime: true },
     { href: '/orders', label: 'Órdenes', icon: ClipboardList, perm: 'orders:view', hideIf: 'orders:own_only' },
     { href: '/washer', label: 'Lavadores', icon: Droplets, perm: 'washer:view', altLabel: { ifPerm: 'orders:own_only', label: 'Mis órdenes' } },
   ]),
@@ -115,7 +118,9 @@ export function applyLayout(base: MenuEntry[], layout?: MenuLayout | null): Menu
 
 export const can = (u: UserLike | null | undefined, perm?: string) => !perm || !!u?.permissions?.includes(perm);
 
-const giroOk = (u: UserLike, i: MenuItem) => !i.giros || i.giros.includes(u.tenant?.businessType ?? 'AUTOLAVADO');
+const giroOk = (u: UserLike, i: MenuItem) =>
+  (!i.giros || i.giros.includes(u.tenant?.businessType ?? 'AUTOLAVADO')) &&
+  (!i.requiresTime || !!u.tenant?.timeEnabled || u.tenant?.businessType === 'TIME');
 const itemVisible = (u: UserLike, i: MenuItem) => can(u, i.perm) && !(i.hideIf && can(u, i.hideIf)) && giroOk(u, i);
 const labelOf = (u: UserLike, i: MenuItem) => (i.altLabel && can(u, i.altLabel.ifPerm) ? i.altLabel.label : i.label);
 

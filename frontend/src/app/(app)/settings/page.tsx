@@ -5,21 +5,59 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { LogoUploader } from '@/components/logo-uploader';
 import { VoiceSettingsForm } from '@/components/voice-settings';
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, ErrorText, Input, Label, PageHeader } from '@/components/ui';
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, ErrorText, Input, Label, PageHeader, Select } from '@/components/ui';
 
 export default function SettingsPage() {
   const { refresh, can } = useAuth();
   const q = useQuery({ queryKey: ['tenant', 'settings'], queryFn: () => api<any>('/tenant/settings') });
   const [f, setF] = useState({ name: '', taxId: '', phone: '', address: '', taxRate: '16', currency: 'MXN', countryCode: '52' });
+  const [timeCfg, setTimeCfg] = useState({
+    timeEnabled: false,
+    rounding: 'CEIL_MINUTE',
+    toleranceMinutes: '0',
+    warningMinutes: '5',
+    autoLockOnExpire: true,
+    releaseOnFinish: true,
+  });
   const [saved, setSaved] = useState(false);
+  const [timeSaved, setTimeSaved] = useState(false);
 
   useEffect(() => {
-    if (q.data) setF({ name: q.data.name, taxId: q.data.taxId ?? '', phone: q.data.phone ?? '', address: q.data.address ?? '', taxRate: String(q.data.taxRate), currency: q.data.currency, countryCode: q.data.countryCode });
+    if (q.data) {
+      setF({ name: q.data.name, taxId: q.data.taxId ?? '', phone: q.data.phone ?? '', address: q.data.address ?? '', taxRate: String(q.data.taxRate), currency: q.data.currency, countryCode: q.data.countryCode });
+      const tc = q.data.timeConfig ?? {};
+      setTimeCfg({
+        timeEnabled: !!q.data.timeEnabled,
+        rounding: tc.rounding ?? 'CEIL_MINUTE',
+        toleranceMinutes: String(tc.toleranceMinutes ?? 0),
+        warningMinutes: String(tc.warningMinutes ?? 5),
+        autoLockOnExpire: tc.autoLockOnExpire !== undefined ? !!tc.autoLockOnExpire : true,
+        releaseOnFinish: tc.releaseOnFinish !== undefined ? !!tc.releaseOnFinish : true,
+      });
+    }
   }, [q.data]);
 
   const save = useMutation({
     mutationFn: () => api('/tenant/settings', { method: 'PATCH', body: { ...f, taxRate: Number(f.taxRate) } }),
     onSuccess: async () => { await refresh(); setSaved(true); setTimeout(() => setSaved(false), 2500); },
+  });
+
+  const saveTime = useMutation({
+    mutationFn: () =>
+      api('/tenant/settings', {
+        method: 'PATCH',
+        body: {
+          timeEnabled: timeCfg.timeEnabled,
+          timeConfig: {
+            rounding: timeCfg.rounding,
+            toleranceMinutes: Number(timeCfg.toleranceMinutes) || 0,
+            warningMinutes: Number(timeCfg.warningMinutes) || 0,
+            autoLockOnExpire: timeCfg.autoLockOnExpire,
+            releaseOnFinish: timeCfg.releaseOnFinish,
+          },
+        },
+      }),
+    onSuccess: async () => { await refresh(); setTimeSaved(true); setTimeout(() => setTimeSaved(false), 2500); },
   });
 
   return (
@@ -49,6 +87,55 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
       {can('settings:edit') && <div className="mt-4"><LogoUploader /></div>}
+      <Card className="mt-4 max-w-2xl">
+        <CardHeader>
+          <CardTitle>Lavio Time (Recursos por tiempo)</CardTitle>
+          <Badge className={timeCfg.timeEnabled ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-muted text-muted-foreground'}>
+            {timeCfg.timeEnabled ? 'Activo' : 'Desactivado'}
+          </Badge>
+        </CardHeader>
+        <CardContent>
+          <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); saveTime.mutate(); }}>
+            <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2">
+              <input type="checkbox" className="h-4 w-4 rounded" checked={timeCfg.timeEnabled} onChange={(e) => setTimeCfg({ ...timeCfg, timeEnabled: e.target.checked })} />
+              Habilitar Lavio Time en este negocio (PCs, consolas, mesas, simuladores)
+            </label>
+            <div>
+              <Label>Regla de redondeo (tiempo libre)</Label>
+              <Select value={timeCfg.rounding} onChange={(e) => setTimeCfg({ ...timeCfg, rounding: e.target.value })}>
+                <option value="CEIL_MINUTE">Redondear al minuto hacia arriba</option>
+                <option value="FRACTION_15">Fracciones de 15 minutos</option>
+                <option value="EXACT">Tiempo exacto (por segundo)</option>
+              </Select>
+            </div>
+            <div>
+              <Label>Tolerancia sin cobro (min)</Label>
+              <Input type="number" min="0" max="60" value={timeCfg.toleranceMinutes} onChange={(e) => setTimeCfg({ ...timeCfg, toleranceMinutes: e.target.value })} />
+            </div>
+            <div>
+              <Label>Aviso antes de vencer (min)</Label>
+              <Input type="number" min="0" max="60" value={timeCfg.warningMinutes} onChange={(e) => setTimeCfg({ ...timeCfg, warningMinutes: e.target.value })} />
+            </div>
+            <div className="flex flex-col justify-end gap-2 text-sm">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" className="h-4 w-4 rounded" checked={timeCfg.autoLockOnExpire} onChange={(e) => setTimeCfg({ ...timeCfg, autoLockOnExpire: e.target.checked })} />
+                Bloquear pantalla Electron al vencer
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" className="h-4 w-4 rounded" checked={timeCfg.releaseOnFinish} onChange={(e) => setTimeCfg({ ...timeCfg, releaseOnFinish: e.target.checked })} />
+                Liberar recurso automáticamente al cobrar
+              </label>
+            </div>
+            <div className="sm:col-span-2">
+              <ErrorText error={saveTime.error} />
+              <div className="flex items-center gap-3">
+                {can('settings:edit') && <Button disabled={saveTime.isPending}>Guardar Lavio Time</Button>}
+                {timeSaved && <span className="text-sm text-emerald-600">Guardado</span>}
+              </div>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
       <Card className="mt-4 max-w-2xl">
         <CardHeader><CardTitle>Modo Voz (este dispositivo)</CardTitle></CardHeader>
         <CardContent><VoiceSettingsForm /></CardContent>

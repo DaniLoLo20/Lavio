@@ -21,7 +21,7 @@ export interface SessionUser {
   support: boolean;
   /** Nombre de quien entró como este usuario (superadmin o administrador); null = sesión normal */
   actingBy?: string | null;
-  tenant: { id: string; name: string; slug: string; businessType?: 'AUTOLAVADO' | 'ESTACIONAMIENTO' | 'TALLER' | 'PAPELERIA'; taxRate: number; currency: string; phone?: string | null; address?: string | null; taxId?: string | null; plan: string; countryCode?: string; logoUrl?: string | null };
+  tenant: { id: string; name: string; slug: string; businessType?: 'AUTOLAVADO' | 'ESTACIONAMIENTO' | 'TALLER' | 'PAPELERIA' | 'TIME'; timeEnabled?: boolean; timeConfig?: any; taxRate: number; currency: string; phone?: string | null; address?: string | null; taxId?: string | null; plan: string; countryCode?: string; logoUrl?: string | null };
 }
 
 export type LoginResult = { user: SessionUser } | { companies: { slug: string; name: string }[] };

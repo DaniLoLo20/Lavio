@@ -5,7 +5,7 @@ import { download } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
 /** Reporte -> recurso (igual que REPORT_RESOURCE del backend). */
-const RES: Record<string, string> = { orders: 'orders', payments: 'cash', services: 'services', clients: 'clients', inventory: 'inventory', movements: 'inventory', purchases: 'purchases', suppliers: 'suppliers', users: 'users', 'cash-sessions': 'cash', 'cash-movements': 'cash', 'cash-closing': 'cash' };
+const RES: Record<string, string> = { orders: 'orders', payments: 'cash', services: 'services', clients: 'clients', inventory: 'inventory', movements: 'inventory', purchases: 'purchases', suppliers: 'suppliers', users: 'users', 'cash-sessions': 'cash', 'cash-movements': 'cash', 'cash-closing': 'cash', 'time-sessions': 'time' };
 import { Button } from './ui';
 
 /** Descarga /reports/:type como CSV (abre en Excel). `params` agrega from/to u otros filtros. */
