@@ -137,6 +137,28 @@ export class ReportsService {
           d.movements.map((m: any) => [m.occurredAt, m.type === 'INCOME' ? 'Ingreso' : 'Egreso', CASH_CAT[m.category] ?? m.category, m.concept, m.amount, METHODS[m.method], m.responsibleName]));
         return { name: 'corte_de_caja', csv: summary + '\r\n\r\n' + moves.replace('\uFEFF', '') };
       }
+      case 'time-sessions': {
+        const rows = await this.prisma.resourceSession.findMany({
+          where: { tenantId: t, ...(dates ? { startedAt: dates } : {}) },
+          include: {
+            resource: { select: { name: true, code: true } },
+            client: { select: { name: true } },
+            order: { select: { folio: true, total: true } },
+          },
+          orderBy: { startedAt: 'desc' },
+        });
+        return {
+          name: 'sesiones_lavio_time',
+          csv: toCsv(
+            ['Recurso', 'Código', 'Estado', 'Tarifa', 'Inicio', 'Fin', 'Minutos', 'Prepago', 'Subtotal', 'Total orden', 'Folio', 'Cliente'],
+            rows.map((s) => [
+              s.resource.name, s.resource.code, s.status, s.rateType, s.startedAt, s.finishedAt,
+              s.billableSeconds != null ? Math.round(s.billableSeconds / 60) : '', yesNo(s.isPrepaid),
+              n(s.calculatedAmount), s.order ? n(s.order.total) : '', s.order?.folio ?? '', s.client?.name ?? '',
+            ]),
+          ),
+        };
+      }
       default:        throw new BadRequestException('Reporte desconocido');
     }
   }

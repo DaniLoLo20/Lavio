@@ -33,7 +33,10 @@ export class AuthService {
       /** Nombre de quien entro como este usuario (null = sesion normal) */
       actingBy,
       tenant: {
-        id: t.id, name: t.name, slug: t.slug, businessType: t.businessType, taxRate: Number(t.taxRate), currency: t.currency,
+        id: t.id, name: t.name, slug: t.slug, businessType: t.businessType,
+        timeEnabled: !!(t.timeEnabled || t.businessType === 'TIME'),
+        timeConfig: t.timeConfig ?? null,
+        taxRate: Number(t.taxRate), currency: t.currency,
         phone: t.phone, address: t.address, taxId: t.taxId, plan: t.plan, countryCode: t.countryCode,
         logoUrl: t.logoPath ? `/api/uploads/${t.logoPath}` : null,
       },
@@ -130,6 +133,7 @@ export class AuthService {
         name: dto.tenantName,
         slug: dto.slug,
         businessType: dto.businessType ?? 'AUTOLAVADO',
+        timeEnabled: dto.businessType === 'TIME',
         services: { create: defaultServicesFor(dto.businessType ?? 'AUTOLAVADO') },
         users: {
           create: {

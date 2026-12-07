@@ -24,6 +24,11 @@ export function defaultServicesFor(type: BusinessType): Prisma.ServiceCreateWith
       { name: 'Pliego de cartulina', description: 'Cartulina de colores 50×65 cm', price: 15, requiresVehicle: false },
     ];
   }
+  if (type === 'TIME') {
+    return [
+      { name: 'Renta por hora', description: 'Servicio general por tiempo', price: 20, requiresVehicle: false },
+    ];
+  }
   return [
     { name: 'Lavado Básico', description: 'Exterior y enjuague', price: 120 },
     { name: 'Lavado Premium', description: 'Exterior, interior y llantas', price: 220 },

@@ -26,6 +26,15 @@ export const CATALOG: PermResource[] = [
     ],
   },
   { resource: 'parking', label: 'Estacionamiento (Lavio Park)', actions: [A('view', 'Registrar entradas y dar salida', 'También necesita Crear órdenes y Cobrar')] },
+  {
+    resource: 'time', label: 'Lavio Time (Recursos por tiempo)',
+    actions: [
+      A('view', 'Ver tablero de recursos'),
+      A('operate', 'Iniciar, pausar, extender y finalizar sesiones'),
+      A('manage', 'Configurar recursos, categorías y tarifas'),
+      A('export', 'Exportar reportes de uso (CSV)'),
+    ],
+  },
   { resource: 'washer', label: 'Vista de trabajo (lavadores)', actions: [A('view', 'Ver')] },
   { resource: 'cash', label: 'Caja', actions: [A('view', 'Ver'), A('create', 'Abrir caja y registrar movimientos'), A('delete', 'Eliminar movimientos'), A('close', 'Hacer corte'), A('tips', 'Registrar y pagar propinas'), A('export', 'Exportar (CSV)')] },
   { resource: 'finance', label: 'Finanzas', actions: [A('view', 'Ver'), A('export', 'Exportar (CSV)')] },
@@ -53,5 +62,5 @@ export const isValidPerm = (p: string) => ALL_TENANT_PERMS.includes(p);
 /** Recurso al que pertenece cada reporte CSV (para exigir `<recurso>:export`). */
 export const REPORT_RESOURCE: Record<string, string> = {
   orders: 'orders', payments: 'cash', services: 'services', clients: 'clients', inventory: 'inventory', movements: 'inventory',
-  purchases: 'purchases', suppliers: 'suppliers', users: 'users', 'cash-sessions': 'cash', 'cash-movements': 'cash', 'cash-closing': 'cash',
+  purchases: 'purchases', suppliers: 'suppliers', users: 'users', 'cash-sessions': 'cash', 'cash-movements': 'cash', 'cash-closing': 'cash', 'time-sessions': 'time',
 };

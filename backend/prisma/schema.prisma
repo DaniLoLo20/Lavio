@@ -21,6 +21,7 @@ enum BusinessType {
   ESTACIONAMIENTO
   TALLER
   PAPELERIA
+  TIME
 }
 
 enum OrderStatus {
@@ -69,6 +70,8 @@ model Tenant {
   logoPath    String?   @map("logo_path")
   plan        String    @default("free")
   businessType BusinessType @default(AUTOLAVADO) @map("business_type")
+  timeEnabled Boolean   @default(false) @map("time_enabled")
+  timeConfig  Json?     @map("time_config")
   maxUsers    Int       @default(10) @map("max_users")
   orderSeq    Int       @default(0) @map("order_seq")
   isActive    Boolean   @default(true) @map("is_active")
@@ -93,6 +96,10 @@ model Tenant {
   auditLogs          AuditLog[]
   cashSessions       CashSession[]
   cashMovements      CashMovement[]
+  resourceCategories ResourceCategory[]
+  resources          Resource[]
+  resourceSessions   ResourceSession[]
+  resourceSessionEvents ResourceSessionEvent[]
 
   @@map("tenants")
 }
@@ -152,6 +159,7 @@ model Client {
   tenant   Tenant      @relation(fields: [tenantId], references: [id])
   vehicles Vehicle[]
   orders   WashOrder[]
+  resourceSessions ResourceSession[]
 
   @@index([tenantId, phone])
   @@index([tenantId, name])
@@ -251,6 +259,7 @@ model WashOrder {
   statusHistory WashOrderStatusHistory[]
   photos       WashOrderPhoto[]
   payments     Payment[]
+  resourceSession ResourceSession?
 
   @@unique([tenantId, folio])
   @@index([tenantId, status])
@@ -563,4 +572,130 @@ model PlatformSetting {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("platform_settings")
+}
+
+// ───────────── Lavio Time (recursos por tiempo) ─────────────
+enum ResourceStatus {
+  AVAILABLE
+  OCCUPIED
+  PAUSED
+  FINISHED
+  OUT_OF_SERVICE
+}
+
+enum SessionStatus {
+  ACTIVE
+  PAUSED
+  FINISHED
+  CANCELLED
+}
+
+enum TimeRateType {
+  HOURLY
+  HALF_HOUR
+  PER_MINUTE
+  OPEN
+  CUSTOM
+}
+
+model ResourceCategory {
+  id        String    @id @default(uuid()) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  name      String
+  icon      String?
+  sortOrder Int       @default(0) @map("sort_order")
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id])
+  resources Resource[]
+
+  @@index([tenantId, isActive])
+  @@map("resource_categories")
+}
+
+model Resource {
+  id               String         @id @default(uuid()) @db.Uuid
+  tenantId         String         @map("tenant_id") @db.Uuid
+  categoryId       String?        @map("category_id") @db.Uuid
+  name             String
+  code             String
+  status           ResourceStatus @default(AVAILABLE)
+  pricePerHour     Decimal        @default(0) @map("price_per_hour") @db.Decimal(12, 2)
+  pricePerHalfHour Decimal        @default(0) @map("price_per_half_hour") @db.Decimal(12, 2)
+  pricePerMinute   Decimal        @default(0) @map("price_per_minute") @db.Decimal(12, 4)
+  minCharge        Decimal        @default(0) @map("min_charge") @db.Decimal(12, 2)
+  isActive         Boolean        @default(true) @map("is_active")
+  deviceTokenHash  String?        @unique @map("device_token_hash")
+  pairingCode      String?        @map("pairing_code")
+  pairingExpiresAt DateTime?      @map("pairing_expires_at")
+  lastSeenAt       DateTime?      @map("last_seen_at")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+  deletedAt        DateTime?      @map("deleted_at")
+  createdById      String?        @map("created_by") @db.Uuid
+  updatedById      String?        @map("updated_by") @db.Uuid
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id])
+  category ResourceCategory? @relation(fields: [categoryId], references: [id])
+  sessions ResourceSession[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, status])
+  @@map("resources")
+}
+
+model ResourceSession {
+  id               String        @id @default(uuid()) @db.Uuid
+  tenantId         String        @map("tenant_id") @db.Uuid
+  resourceId       String        @map("resource_id") @db.Uuid
+  orderId          String?       @unique @map("order_id") @db.Uuid
+  clientId         String?       @map("client_id") @db.Uuid
+  status           SessionStatus @default(ACTIVE)
+  rateType         TimeRateType  @map("rate_type")
+  unitRate         Decimal       @map("unit_rate") @db.Decimal(12, 4)
+  isPrepaid        Boolean       @default(false) @map("is_prepaid")
+  startedAt        DateTime      @default(now()) @map("started_at")
+  plannedMinutes   Int?          @map("planned_minutes")
+  endsAt           DateTime?     @map("ends_at")
+  pausedAt         DateTime?     @map("paused_at")
+  pausedSeconds    Int           @default(0) @map("paused_seconds")
+  finishedAt       DateTime?     @map("finished_at")
+  billableSeconds  Int?          @map("billable_seconds")
+  calculatedAmount Decimal       @default(0) @map("calculated_amount") @db.Decimal(12, 2)
+  notes            String?
+  startedById      String?       @map("started_by") @db.Uuid
+  finishedById     String?       @map("finished_by") @db.Uuid
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  tenant   Tenant                 @relation(fields: [tenantId], references: [id])
+  resource Resource               @relation(fields: [resourceId], references: [id])
+  order    WashOrder?             @relation(fields: [orderId], references: [id])
+  client   Client?                @relation(fields: [clientId], references: [id])
+  events   ResourceSessionEvent[]
+
+  @@index([tenantId, status])
+  @@index([resourceId, status])
+  @@map("resource_sessions")
+}
+
+model ResourceSessionEvent {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  sessionId    String   @map("session_id") @db.Uuid
+  type         String
+  addedMinutes Int?     @map("added_minutes")
+  amountDelta  Decimal? @map("amount_delta") @db.Decimal(12, 2)
+  note         String?
+  actorId      String?  @map("actor_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tenant  Tenant          @relation(fields: [tenantId], references: [id])
+  session ResourceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, sessionId, createdAt])
+  @@map("resource_session_events")
 }

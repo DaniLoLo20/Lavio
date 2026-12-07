@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Delete, Get, Injectable, Module, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
-import { IsNumber, IsOptional, IsString, Length, Matches, Max, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsNumber, IsObject, IsOptional, IsString, Length, Matches, Max, Min, MinLength } from 'class-validator';
 import { diskStorage } from 'multer';
 import { randomUUID } from 'crypto';
 import { mkdirSync, promises as fsp } from 'fs';
@@ -21,11 +21,16 @@ class UpdateSettingsDto {
   @IsOptional() @IsString() phone?: string;
   @IsOptional() @IsString() address?: string;
   @IsOptional() @IsString() taxId?: string;
+  @IsOptional() @IsBoolean() timeEnabled?: boolean;
+  @IsOptional() @IsObject() timeConfig?: Record<string, any>;
 }
 
 const logoUrl = (p?: string | null) => (p ? `/api/uploads/${p}` : null);
 const pick = (t: any) => ({
-  id: t.id, name: t.name, slug: t.slug, taxRate: Number(t.taxRate), currency: t.currency, countryCode: t.countryCode,
+  id: t.id, name: t.name, slug: t.slug, businessType: t.businessType,
+  timeEnabled: !!(t.timeEnabled || t.businessType === 'TIME'),
+  timeConfig: t.timeConfig ?? { rounding: 'CEIL_MINUTE', toleranceMinutes: 0, warningMinutes: 5, autoLockOnExpire: true },
+  taxRate: Number(t.taxRate), currency: t.currency, countryCode: t.countryCode,
   phone: t.phone, address: t.address, taxId: t.taxId, plan: t.plan, maxUsers: t.maxUsers, logoUrl: logoUrl(t.logoPath),
 });
 

@@ -97,6 +97,7 @@ export class PlatformService {
       data: {
         name: dto.name, slug: dto.slug, taxRate: dto.taxRate ?? 16, currency: (dto.currency ?? 'MXN').toUpperCase(),
         plan: dto.plan ?? 'free', maxUsers: dto.maxUsers ?? 10, businessType: dto.businessType ?? 'AUTOLAVADO',
+        timeEnabled: dto.businessType === 'TIME',
         users: { create: { roleId: role.id, email: dto.adminEmail.toLowerCase().trim(), fullName: dto.adminName, passwordHash: await bcrypt.hash(dto.adminPassword, 10) } },
         ...(dto.seedServices !== false ? { services: { create: defaultServicesFor(dto.businessType ?? 'AUTOLAVADO') } } : {}),
       },
