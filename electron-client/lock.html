@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lavio Time</title>
+  <style>
+    html, body { height: 100%; margin: 0; font-family: system-ui, sans-serif; background: radial-gradient(circle at top, #172554, #090d16 70%); color: #f8fafc; user-select: none; }
+    .wrap { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px; box-sizing: border-box; }
+    .pill { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.1); margin-bottom: 18px; letter-spacing: .04em; }
+    h1 { font-size: 48px; margin: 0 0 8px; letter-spacing: -0.02em; }
+    p { font-size: 18px; color: #94a3b8; margin: 0; max-width: 520px; }
+    .net { position: fixed; bottom: 18px; right: 24px; font-size: 12px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="pill" id="biz">LAVIO TIME</div>
+    <h1 id="resName">Equipo bloqueado</h1>
+    <p id="msg">Solicita tiempo en mostrador para comenzar tu sesión.</p>
+    <div id="alert" style="display:none;margin-top:20px;padding:12px 18px;border-radius:12px;background:rgba(14,165,233,.2);border:1px solid rgba(56,189,248,.4);color:#e0f2fe;font-size:16px;"></div>
+  </div>
+  <div class="net" id="net">Conectando…</div>
+  <script>
+    const MESSAGES = {
+      AVAILABLE: 'Equipo disponible. Solicita tiempo en mostrador para iniciar.',
+      PAUSED: 'Sesión pausada por el administrador.',
+      FINISHED: 'Tu tiempo ha finalizado. Acude a mostrador.',
+      OUT_OF_SERVICE: 'Equipo temporalmente fuera de servicio.',
+    };
+    function render(s) {
+      if (!s) return;
+      document.getElementById('biz').textContent = `${s.businessName} · ${s.code}`;
+      document.getElementById('resName').textContent = s.name;
+      document.getElementById('msg').textContent = MESSAGES[s.status] || MESSAGES.AVAILABLE;
+    }
+    window.lavioTime.getState().then(render);
+    window.lavioTime.onState(render);
+    window.lavioTime.onConnection((ok) => {
+      document.getElementById('net').textContent = ok ? 'Conectado al servidor' : 'Reconectando…';
+    });
+    window.lavioTime.onMessage((text) => {
+      const el = document.getElementById('alert');
+      el.textContent = `Mostrador: ${text}`;
+      el.style.display = 'block';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vincular Lavio Time</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
+    h1 { font-size: 18px; margin: 0 0 6px; }
+    p { font-size: 12px; color: #94a3b8; margin: 0 0 18px; }
+    label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 4px; }
+    input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #fff; margin-bottom: 12px; font-size: 14px; }
+    button { width: 100%; padding: 11px; border: 0; border-radius: 10px; background: #0284c7; color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
+    button:disabled { opacity: .6; }
+    .err { color: #f87171; font-size: 12px; margin-top: 10px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <h1>Vincular equipo a Lavio Time</h1>
+  <p>Ingresa los datos mostrados en el panel de Lavio (botón de llave en el recurso).</p>
+  <form id="f">
+    <label>URL del servidor</label>
+    <input id="serverUrl" placeholder="http://192.168.1.50:3001" required />
+    <label>Negocio (slug)</label>
+    <input id="tenantSlug" placeholder="demo" required />
+    <label>Código del recurso</label>
+    <input id="resourceCode" placeholder="PC01" required />
+    <label>PIN de vinculación (6 dígitos)</label>
+    <input id="pairingCode" maxlength="6" placeholder="123456" required />
+    <button id="btn" type="submit">Vincular equipo</button>
+    <div id="err" class="err"></div>
+  </form>
+  <script>
+    const f = document.getElementById('f');
+    const err = document.getElementById('err');
+    const btn = document.getElementById('btn');
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      err.textContent = '';
+      btn.disabled = true;
+      try {
+        await window.lavioTime.pair({
+          serverUrl: document.getElementById('serverUrl').value,
+          tenantSlug: document.getElementById('tenantSlug').value,
+          resourceCode: document.getElementById('resourceCode').value,
+          pairingCode: document.getElementById('pairingCode').value,
+        });
+      } catch (ex) {
+        err.textContent = ex.message || 'Error al vincular';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

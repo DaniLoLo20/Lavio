@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lavio Time HUD</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; font-family: system-ui, sans-serif; overflow: hidden; }
+    .card {
+      -webkit-app-region: drag;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 16px;
+      padding: 10px 14px;
+      color: #f8fafc;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+    }
+    .card.warn { border-color: #f59e0b; background: rgba(120, 53, 15, 0.92); }
+    .top { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
+    .time { font-family: ui-monospace, monospace; font-size: 26px; font-weight: 700; letter-spacing: 0.03em; }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="top"><span id="name">Recurso</span><span id="mode">En curso</span></div>
+    <div class="time" id="clock">00:00:00</div>
+  </div>
+  <script>
+    let state = null;
+    let skewMs = 0;
+
+    function fmt(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+    }
+
+    function updateState(s) {
+      state = s;
+      if (!s) return;
+      skewMs = Date.parse(s.serverNow) - Date.now();
+      document.getElementById('name').textContent = s.name;
+      document.getElementById('mode').textContent = s.session && s.session.endsAt ? 'Restante' : 'Transcurrido';
+      document.getElementById('card').classList.remove('warn');
+    }
+
+    setInterval(() => {
+      if (!state || !state.session) return;
+      const now = Date.now() + skewMs;
+      const s = state.session;
+      if (s.endsAt) {
+        const rem = Math.max(0, Math.floor((Date.parse(s.endsAt) - now) / 1000));
+        document.getElementById('clock').textContent = fmt(rem);
+        if (rem <= 300) document.getElementById('card').classList.add('warn');
+      } else {
+        const el = Math.max(0, Math.floor((now - Date.parse(s.startedAt)) / 1000) - (s.pausedSeconds || 0));
+        document.getElementById('clock').textContent = fmt(el);
+      }
+    }, 1000);
+
+    window.lavioTime.getState().then(updateState);
+    window.lavioTime.onState(updateState);
+    window.lavioTime.onWarning(() => document.getElementById('card').classList.add('warn'));
+  </script>
+</body>
+</html>
