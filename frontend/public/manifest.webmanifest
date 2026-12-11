@@ -1,7 +1,7 @@
 {
-  "name": "Lavio - Control inteligente para tu autolavado",
+  "name": "Lavio Platform – Control inteligente para todo tu negocio",
   "short_name": "Lavio",
-  "description": "Control inteligente para tu autolavado",
+  "description": "Gestión completa para autolavados, estacionamientos, talleres, papelerías y negocios de renta por tiempo.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -11,8 +11,10 @@
   "background_color": "#ffffff",
   "theme_color": "#1d7df0",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-192.png",          "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png",          "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+  ],
+  "categories": ["business", "productivity"],
+  "screenshots": []
 }
