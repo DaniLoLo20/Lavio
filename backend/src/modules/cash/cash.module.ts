@@ -361,7 +361,10 @@ export class CashService {
     return this.movementView(m);
   }
 
-  /** Corte: caja inicial, ingresos, egresos, caja esperada (efectivo), caja real y diferencia. Guarda una foto fija. */
+  /** Corte: caja inicial, ingresos, egresos, caja esperada (efectivo), caja real y diferencia. Guarda una foto fija.
+   *  Si hay diferencia (sobrante o faltante) se registra como CashMovement de categoría ADJUSTMENT para que
+   *  finanzas y el dashboard la contabilicen en los totales reales del día.
+   */
   async close(u: AuthUser, id: string, dto: CloseCashDto) {
     const s = await this.prisma.cashSession.findFirst({ where: { id, tenantId: u.tenantId } });
     if (!s) throw new NotFoundException('Caja no encontrada');
@@ -369,16 +372,44 @@ export class CashService {
     const closedAt = new Date();
     const sm = await this.summary(u.tenantId, { ...s, closedAt });
     const difference = r2(dto.countedCash - sm.expectedCash);
-    const r = await this.prisma.cashSession.updateMany({
-      where: { id, tenantId: u.tenantId, status: 'OPEN' },
-      data: {
-        status: 'CLOSED', openKey: null, closedAt, closedById: u.sub, closedByName: u.name,
-        expectedCash: sm.expectedCash, countedCash: dto.countedCash, difference,
-        totalIncome: sm.totalIncome, totalExpense: sm.totalExpense, closingNotes: dto.notes,
-        snapshot: sm as unknown as Prisma.InputJsonValue,
-      },
+
+    await this.prisma.$transaction(async (tx) => {
+      // Si hay diferencia, se registra como movimiento para que finanzas la contabilice
+      if (Math.abs(difference) >= 0.01) {
+        const isShortage = difference < 0; // faltante = diferencia negativa
+        await tx.cashMovement.create({
+          data: {
+            tenantId: u.tenantId,
+            sessionId: s.id,
+            type: isShortage ? 'EXPENSE' : 'INCOME',
+            category: 'ADJUSTMENT',
+            concept: isShortage
+              ? `Faltante en corte de caja (${u.name})`
+              : `Sobrante en corte de caja (${u.name})`,
+            amount: Math.abs(difference),
+            method: 'CASH',
+            responsibleId: u.sub,
+            responsibleName: u.name,
+            createdById: u.sub,
+          },
+        });
+      }
+
+      // Recalcular el summary con el movimiento de diferencia ya incluido
+      const smFinal = await this.summary(u.tenantId, { ...s, closedAt });
+
+      const r = await tx.cashSession.updateMany({
+        where: { id, tenantId: u.tenantId, status: 'OPEN' },
+        data: {
+          status: 'CLOSED', openKey: null, closedAt, closedById: u.sub, closedByName: u.name,
+          expectedCash: sm.expectedCash, countedCash: dto.countedCash, difference,
+          totalIncome: smFinal.totalIncome, totalExpense: smFinal.totalExpense, closingNotes: dto.notes,
+          snapshot: smFinal as unknown as Prisma.InputJsonValue,
+        },
+      });
+      if (!r.count) throw new ConflictException('Esta caja ya fue cerrada');
     });
-    if (!r.count) throw new ConflictException('Esta caja ya fue cerrada');
+
     return this.detail(u.tenantId, id);
   }
 }
