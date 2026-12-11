@@ -13,6 +13,7 @@ import { ClientSuggest } from './client-suggest';
 import { DictationMode } from './voice-dictation';
 import { GlassBlobs } from './glass';
 import { Portal } from './portal';
+import { useWakeWord } from './wake-word-provider';
 import { findByExactName, findByPhone, findByPlate, searchClients, type ClientLite } from '@/lib/clients';
 
 export interface VoiceDraft {
@@ -95,6 +96,7 @@ function GuidedVoiceMode({ open, onClose, services, clients = [], catalog, taxRa
   const sRef = useRef(settings);
   sRef.current = settings;
   const supported = useMemo(() => speechSupported(), []);
+  const wakeWord = useWakeWord();
   const listener = useRef(createListener()).current;
   const runId = useRef(0);
   const adv = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -155,6 +157,7 @@ function GuidedVoiceMode({ open, onClose, services, clients = [], catalog, taxRa
   // Reinicia al abrir
   useEffect(() => {
     if (open) {
+      wakeWord.pause();
       setDraft({ ...emptyDraft, method: defaultMethod ?? 'LATER' });
       setIdx(0); setMsg(null); setHeard(''); setAmbiguous([]); setSaveError(''); setNonce(0); setShowSettings(false);
       followUps.current = 0;
@@ -162,8 +165,9 @@ function GuidedVoiceMode({ open, onClose, services, clients = [], catalog, taxRa
     } else {
       runId.current++;
       listener.stop(); cancelSpeech();
+      wakeWord.resume();
     }
-  }, [open, listener, defaultMethod]);
+  }, [open, listener, defaultMethod]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // El formulario del POS se llena con cada respuesta
   const first = useRef(true);

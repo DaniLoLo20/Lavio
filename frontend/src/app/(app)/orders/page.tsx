@@ -228,13 +228,22 @@ export default function OrdersPage() {
           {rows.map((o) => {
             const bal = balanceOf(o);
             const known = o.total != null;
+            const isShop = !hasVehicle(o) && o.items?.length > 0;
+            const itemsSummary = isShop
+              ? (o.items as any[]).slice(0, 3).map((i: any) => `${i.quantity > 1 ? `${i.quantity}× ` : ''}${i.name}`).join(', ') + (o.items.length > 3 ? ` +${o.items.length - 3}` : '')
+              : null;
             return (
               <div key={o.id} className={cn('px-4 py-3', sel.has(o.id) && 'bg-primary/5')}>
                 <div className="flex items-start gap-3">
                   <input type="checkbox" aria-label={`Seleccionar ${o.folio ?? plateOf(o)}`} checked={sel.has(o.id)} onChange={() => toggle(o.id)} className="mt-1 h-5 w-5 shrink-0" />
                   <Link href={`/orders/detail?id=${o.id}`} className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 truncate text-sm">
-                      {clientOf(o) ? (
+                      {isShop ? (
+                        /* Papelería / Tienda: título = cliente o "Venta directa", sin placa */
+                        <span className="truncate text-base font-bold" data-testid="row-name">
+                          {clientOf(o) || 'Venta directa'}
+                        </span>
+                      ) : clientOf(o) ? (
                         <>
                           <span className="truncate text-base font-bold" data-testid="row-name">{clientOf(o)}</span>
                           {hasVehicle(o) && <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-sm font-semibold" data-testid="row-plate">{o.vehicle.plate}</span>}
@@ -242,10 +251,18 @@ export default function OrdersPage() {
                       ) : (
                         <span className={cn('truncate text-base font-bold', hasVehicle(o) && 'font-mono')} data-testid="row-plate">{orderTitle(o)}</span>
                       )}
-                      {hasVehicle(o) && vehicleText(o) && <span className="truncate text-muted-foreground">{vehicleText(o)}</span>}
+                      {!isShop && hasVehicle(o) && vehicleText(o) && <span className="truncate text-muted-foreground">{vehicleText(o)}</span>}
                       {o.pending && <CloudOff className="h-3.5 w-3.5 shrink-0 text-sky-600" aria-label="Pendiente de sincronizar" />}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">{o.folio ?? 'Folio por asignar'}{!hasVehicle(o) ? ' · Sin vehículo' : ''} · {dateTime(o.receivedAt)}</p>
+                    {/* Subtítulo: productos para tienda, folio+fecha para el resto */}
+                    {isShop ? (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {o.folio ?? 'Folio por asignar'} · {dateTime(o.receivedAt)}
+                        {itemsSummary && <> · <span className="text-foreground/70">{itemsSummary}</span></>}
+                      </p>
+                    ) : (
+                      <p className="truncate text-xs text-muted-foreground">{o.folio ?? 'Folio por asignar'}{!hasVehicle(o) ? ' · Sin vehículo' : ''} · {dateTime(o.receivedAt)}</p>
+                    )}
                     <p className="truncate text-xs text-muted-foreground">{o.assignedTo?.fullName ?? 'Sin asignar'}</p>
                   </Link>
                   <div className="flex shrink-0 flex-col items-end gap-1">

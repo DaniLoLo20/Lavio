@@ -80,8 +80,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => { setSheet(false); }, [path]);
 
   if (!user) return <Splash />;
-  const subtitle = user.role === 'SUPERADMIN' ? 'Plataforma' : user.tenant.name;
-  const brandName = user.role === 'SUPERADMIN' ? BRAND.name : brandFor(user.tenant.businessType).brand;
+  const isPlatform = user.role === 'SUPERADMIN';
+  const subtitle = isPlatform ? 'Plataforma' : user.tenant.name;
+  const brandName = isPlatform ? BRAND.name : brandFor(user.tenant.businessType).brand;
   // Barra inferior (celular): hasta 4 accesos directos + "Menú" con todo lo demás
   const QUICK = ['/dashboard', '/pos', '/shop', '/orders', '/washer', '/cash'];
   // con un orden definido, la barra inferior respeta ese orden (las 4 primeras secciones permitidas)
@@ -92,7 +93,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen md:flex">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card md:flex print:hidden">
         <div className="flex items-center gap-3 border-b px-4 py-4">
-          <TenantMark url={user.tenant.logoUrl} size={44} className="rounded-xl" />
+          <TenantMark url={user.tenant.logoUrl} businessType={user.tenant.businessType} size={44} className="rounded-xl" />
           <div className="min-w-0">
             <p className="brand-text text-xl font-bold leading-tight tracking-tight">{brandName}</p>
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
@@ -121,7 +122,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="print:hidden"><OfflineBanner /></div>
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-background/90 px-4 backdrop-blur md:hidden print:hidden">
           <span className="flex min-w-0 items-center gap-2.5">
-            <TenantMark url={user.tenant.logoUrl} size={34} />
+            <TenantMark url={user.tenant.logoUrl} businessType={user.tenant.businessType} size={34} />
             <span className="min-w-0 leading-tight"><span className="brand-text block text-base font-bold">{brandName}</span><span className="block truncate text-[11px] text-muted-foreground">{subtitle}</span></span>
           </span>
           <div className="flex items-center"><SyncBadge /><ThemeToggle /><Button variant="ghost" size="icon" onClick={safeLogout} aria-label="Salir"><LogOut className="h-4 w-4" /></Button></div>

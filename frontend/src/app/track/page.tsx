@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { Button, Card, CardContent, Input, Label } from '@/components/ui';
-import { LogoFull } from '@/components/brand';
+import { BrandLogo } from '@/components/brand';
 import { ThemeToggle } from '@/components/theme-toggle';
 
 export default function TrackLanding() {
@@ -14,7 +14,7 @@ export default function TrackLanding() {
       <div className="brand-gradient absolute inset-x-0 top-0 -z-10 h-72 rounded-b-[3rem] opacity-95" />
       <div className="absolute right-4 top-4"><ThemeToggle /></div>
       <div className="w-full max-w-sm animate-fade-up space-y-5">
-        <div className="mx-auto w-fit rounded-3xl bg-white p-5 shadow-xl ring-1 ring-black/5"><LogoFull className="w-56" /></div>
+        <div className="mx-auto w-fit rounded-3xl bg-white p-5 shadow-xl ring-1 ring-black/5"><BrandLogo isPlatform forceLight className="w-56" /></div>
         <Card className="shadow-lg">
           <CardContent className="p-6">
             <form

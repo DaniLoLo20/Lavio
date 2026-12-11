@@ -120,6 +120,8 @@ function OrderDetail() {
   const paid = (o.payments ?? []).reduce((s: number, p: any) => s + Number(p.amount), 0);
   const trackUrl = typeof window !== 'undefined' ? `${location.origin}/track/${o.code}` : '';
   const needsOnline = !online || !synced;
+  /** Venta de tienda/papelería: sin vehículo y con líneas de productos */
+  const isShop = !hasVehicle(o) && (o.items?.length ?? 0) > 0;
 
   return (
     <>
@@ -155,14 +157,41 @@ function OrderDetail() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Vehículo y cliente</CardTitle>
-              {can('orders:edit') && synced && !editVeh && (
+              <CardTitle>{isShop ? 'Productos vendidos' : 'Vehículo y cliente'}</CardTitle>
+              {!isShop && can('orders:edit') && synced && !editVeh && (
                 <Button size="sm" variant="outline" className="rounded-full" disabled={!online} onClick={() => setEditVeh({ plate: o.vehicle.plate ?? '', text: joinVehicle(o.vehicle.brand, o.vehicle.model), color: o.vehicle.color ?? '' })}>
                   <Pencil className="h-3.5 w-3.5" />{hasVehicle(o) ? 'Editar vehículo' : 'Agregar vehículo'}
                 </Button>
               )}
             </CardHeader>
-            {editVeh && (
+
+            {/* ── Vista de tienda: lista de productos ── */}
+            {isShop && (
+              <CardContent className="space-y-2 text-sm">
+                {o.items.map((i: any) => (
+                  <div key={i.id} className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="font-medium leading-tight">{i.name}</p>
+                      <p className="text-xs text-muted-foreground">{money(i.unitPrice, cur)} × {i.quantity}</p>
+                    </div>
+                    <span className="shrink-0 font-semibold tabular-nums">{money(i.total, cur)}</span>
+                  </div>
+                ))}
+                {(clientOf(o) || o.client?.phone) && (
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t pt-3">
+                    {clientOf(o) && <div><p className="text-xs text-muted-foreground">Cliente</p><p className="font-medium">{clientOf(o)}</p></div>}
+                    {o.client?.phone && <div><p className="text-xs text-muted-foreground">Teléfono</p><p>{o.client.phone}</p></div>}
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-2 border-t pt-2">
+                  <div><p className="text-xs text-muted-foreground">Fecha</p><p>{dateTime(o.receivedAt)}</p></div>
+                  {o.notes && <div className="col-span-full"><p className="text-xs text-muted-foreground">Observaciones</p><p>{o.notes}</p></div>}
+                </div>
+              </CardContent>
+            )}
+
+            {/* ── Vista normal: vehículo ── */}
+            {!isShop && editVeh && (
               <CardContent className="space-y-3 border-b pb-4" data-testid="edit-vehicle">
                 <div><Label className="text-xs">Placa *</Label><Input aria-label="Placa" value={editVeh.plate} onChange={(e) => setEditVeh({ ...editVeh, plate: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') })} className="h-12 rounded-2xl text-center font-mono text-xl uppercase tracking-widest" /></div>
                 <div><Label className="text-xs">Vehículo <span className="font-normal text-muted-foreground">(opcional)</span></Label>
@@ -176,21 +205,23 @@ function OrderDetail() {
                 </div>
               </CardContent>
             )}
-            <CardContent className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-              <div><p className="text-xs text-muted-foreground">Placa</p><p className="font-mono font-medium">{plateOf(o)}</p></div>
-              <div><p className="text-xs text-muted-foreground">Vehículo</p><p>{vehicleText(o) || '—'}</p></div>
-              <div><p className="text-xs text-muted-foreground">Color</p><p>{o.vehicle.color || '—'}</p></div>
-              <div><p className="text-xs text-muted-foreground">Cliente</p><p>{clientOf(o) || '—'}</p></div>
-              <div><p className="text-xs text-muted-foreground">Recibido</p><p>{dateTime(o.receivedAt)}</p></div>
-              <div><p className="text-xs text-muted-foreground">Inicio</p><p>{dateTime(o.startedAt)}</p></div>
-              <div><p className="text-xs text-muted-foreground">Fin</p><p>{dateTime(o.finishedAt)}</p></div>
-              <div><p className="text-xs text-muted-foreground">Tiempo total</p><p>{duration(o.totalSeconds)}</p></div>
-              <div><p className="text-xs text-muted-foreground">Lavador</p><p>{o.assignedTo?.fullName ?? '—'}</p></div>
-              {o.notes && <div className="col-span-full"><p className="text-xs text-muted-foreground">Observaciones</p><p>{o.notes}</p></div>}
-            </CardContent>
+            {!isShop && (
+              <CardContent className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                <div><p className="text-xs text-muted-foreground">Placa</p><p className="font-mono font-medium">{plateOf(o)}</p></div>
+                <div><p className="text-xs text-muted-foreground">Vehículo</p><p>{vehicleText(o) || '—'}</p></div>
+                <div><p className="text-xs text-muted-foreground">Color</p><p>{o.vehicle.color || '—'}</p></div>
+                <div><p className="text-xs text-muted-foreground">Cliente</p><p>{clientOf(o) || '—'}</p></div>
+                <div><p className="text-xs text-muted-foreground">Recibido</p><p>{dateTime(o.receivedAt)}</p></div>
+                <div><p className="text-xs text-muted-foreground">Inicio</p><p>{dateTime(o.startedAt)}</p></div>
+                <div><p className="text-xs text-muted-foreground">Fin</p><p>{dateTime(o.finishedAt)}</p></div>
+                <div><p className="text-xs text-muted-foreground">Tiempo total</p><p>{duration(o.totalSeconds)}</p></div>
+                <div><p className="text-xs text-muted-foreground">Lavador</p><p>{o.assignedTo?.fullName ?? '—'}</p></div>
+                {o.notes && <div className="col-span-full"><p className="text-xs text-muted-foreground">Observaciones</p><p>{o.notes}</p></div>}
+              </CardContent>
+            )}
           </Card>
 
-          <Card>
+          <Card className={isShop ? 'hidden' : ''}>
             <CardHeader><CardTitle>Fotografías</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <div className={canPhotos ? 'flex gap-2' : 'hidden'}>
