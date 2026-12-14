@@ -1,25 +1,21 @@
-'use client';
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { homeFor, useAuth } from '@/lib/auth';
-import { Splash } from '@/components/brand';
 import LandingPage from '@/components/landing';
+import AuthRedirect from '@/components/auth-redirect';
 
 /**
- * Raíz del sitio:
- * - Si ya hay sesión activa → redirige directo al app (no ve la landing)
- * - Si no hay sesión → muestra la landing pública
+ * Pagina raiz - Server Component.
+ *
+ * La landing se renderiza en el servidor: los motores de busqueda ven el HTML
+ * completo sin ejecutar JavaScript.
+ *
+ * AuthRedirect es un Client Component minimo que, si detecta una sesion activa
+ * en localStorage, redirige silenciosamente al app. No bloquea ni reemplaza el
+ * HTML visible durante la carga inicial.
  */
 export default function Home() {
-  const { user, ready } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (ready && user) router.replace(homeFor(user));
-  }, [ready, user, router]);
-
-  // Mientras carga el estado de auth muestra splash; si hay usuario redirige
-  if (!ready || user) return <Splash />;
-
-  return <LandingPage />;
+  return (
+    <>
+      <AuthRedirect />
+      <LandingPage />
+    </>
+  );
 }
