@@ -29,7 +29,7 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: 'https://lavio.app/sitemap.xml',
-    host: 'https://lavio.app',
+    sitemap: 'https://lavio.site/sitemap.xml',
+    host: 'https://lavio.site',
   };
 }

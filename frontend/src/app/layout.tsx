@@ -6,7 +6,7 @@ const TITLE = 'Lavio – Software para autolavado, estacionamiento y taller';
 // 150 caracteres max recomendado (esta tiene 149)
 const DESCRIPTION =
   'Software en la nube para autolavados, estacionamientos y talleres. Ordenes, caja, inventario y reportes desde cualquier dispositivo. Prueba gratis.';
-const CANONICAL = 'https://lavio.app';
+const CANONICAL = 'https://lavio.site';
 
 export const metadata: Metadata = {
   // ── Título y descripción ──────────────────────────────────────────────

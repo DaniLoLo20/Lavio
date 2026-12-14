@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 
-const BASE = 'https://lavio.app';
+const BASE = 'https://lavio.site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
