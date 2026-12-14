@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeftRight, BarChart3, ListOrdered, Boxes, Building, Building2, ClipboardList, Cog, Droplets, LineChart, Package, Settings, ShieldCheck, ShoppingCart, Sparkles, SquareParking, Store, Tags, Timer, Truck, UserRound, Users, Wallet } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, ListOrdered, Boxes, Building, Building2, ClipboardList, Cog, Droplets, FileText, LineChart, Package, Settings, ShieldCheck, ShoppingCart, Sparkles, SquareParking, Store, Tags, Timer, Truck, UserRound, Users, Wallet } from 'lucide-react';
 
 export interface MenuItem {
   href: string;
@@ -30,6 +30,7 @@ export const TENANT_MENU: MenuEntry[] = [
   group('ops', 'Operación', ClipboardList, [
     { href: '/parking', label: 'Estacionamiento', icon: SquareParking, perm: 'parking:view', giros: ['ESTACIONAMIENTO'] },
     { href: '/shop', label: 'Punto de venta', icon: Store, perm: 'orders:create', giros: ['PAPELERIA'] },
+    { href: '/documents', label: 'Documentos', icon: FileText, perm: 'documents:view', giros: ['PAPELERIA'] },
     { href: '/pos', label: 'Nueva orden', icon: ShoppingCart, perm: 'orders:create', giros: ['AUTOLAVADO', 'TALLER'] },
     { href: '/time', label: 'Recursos (Time)', icon: Timer, perm: 'time:view', requiresTime: true },
     { href: '/orders', label: 'Órdenes', icon: ClipboardList, perm: 'orders:view', hideIf: 'orders:own_only' },
