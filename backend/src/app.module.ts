@@ -24,6 +24,7 @@ import { FinanceModule } from './modules/finance/finance.module';
 import { RolesModule } from './modules/roles/roles.module';
 import { MenuModule } from './modules/menu/menu.module';
 import { TimeModule } from './modules/time/time.module';
+import { DocumentsModule } from './modules/documents/documents.module';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { TimeModule } from './modules/time/time.module';
     RolesModule,
     MenuModule,
     TimeModule,
+    DocumentsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

@@ -100,6 +100,7 @@ model Tenant {
   resources          Resource[]
   resourceSessions   ResourceSession[]
   resourceSessionEvents ResourceSessionEvent[]
+  documents             Document[]
 
   @@map("tenants")
 }
@@ -698,4 +699,30 @@ model ResourceSessionEvent {
 
   @@index([tenantId, sessionId, createdAt])
   @@map("resource_session_events")
+}
+
+// ------------- Documentos (Lavio Shop / Papeleria) -------------
+model Document {
+  id           String    @id @default(uuid()) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  createdById  String    @map("created_by") @db.Uuid
+  title        String    @default("Sin titulo")
+  /// Contenido serializado como JSON (bloques de texto e imagen)
+  content      Json      @default("[]")
+  pageSize     String    @default("CARTA") @map("page_size") // CARTA | OFICIO | A4
+  zoom         Int       @default(100)
+  isTemplate   Boolean   @default(false) @map("is_template")
+  templateName String?   @map("template_name")
+  /// null = no expira (plantillas); documentos normales expiran a 30 dias
+  expiresAt    DateTime? @map("expires_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdById])
+  @@index([tenantId, isTemplate])
+  @@index([tenantId, expiresAt])
+  @@map("documents")
 }

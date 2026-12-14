@@ -45,6 +45,17 @@ export const CATALOG: PermResource[] = [
   { resource: 'purchases', label: 'Compras', actions: [A('view', 'Ver'), A('create', 'Crear'), A('export', 'Exportar (CSV)')] },
   { resource: 'users', label: 'Usuarios', actions: CRUD([A('impersonate', 'Entrar como otro usuario', 'Para probar lo que ve un empleado sin cerrar tu sesión')]) },
   { resource: 'settings', label: 'Configuración de la empresa', actions: [A('view', 'Ver'), A('edit', 'Editar')] },
+  {
+    resource: 'documents',
+    label: 'Documentos y trámites (Lavio Shop)',
+    actions: [
+      A('view', 'Ver documentos'),
+      A('create', 'Crear documentos'),
+      A('edit', 'Editar documentos'),
+      A('delete', 'Eliminar documentos'),
+      A('export', 'Descargar al equipo'),
+    ],
+  },
 ];
 
 export const ALL_TENANT_PERMS: string[] = CATALOG.flatMap((r) => r.actions.map((a) => `${r.resource}:${a.key}`));
