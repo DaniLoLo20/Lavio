@@ -2,9 +2,10 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Providers } from '@/components/providers';
 
-const TITLE = 'Lavio Platform – Control inteligente para todo tu negocio';
+const TITLE = 'Lavio – Software para autolavado, estacionamiento y taller';
+// 150 caracteres max recomendado (esta tiene 149)
 const DESCRIPTION =
-  'Software en la nube para autolavados, estacionamientos, talleres mecánicos y tiendas. Gestiona órdenes, caja, inventario, finanzas y reportes desde cualquier dispositivo. Prueba gratis.';
+  'Software en la nube para autolavados, estacionamientos y talleres. Ordenes, caja, inventario y reportes desde cualquier dispositivo. Prueba gratis.';
 const CANONICAL = 'https://lavio.app';
 
 export const metadata: Metadata = {
@@ -15,9 +16,15 @@ export const metadata: Metadata = {
   },
   description: DESCRIPTION,
 
-  // ── Indexación ────────────────────────────────────────────────────────
+  // ── Indexacion ────────────────────────────────────────────────────────
   metadataBase: new URL(CANONICAL),
-  alternates: { canonical: '/' },
+  alternates: {
+    canonical: '/',
+    languages: {
+      'es-MX': '/',
+      'es':    '/',
+    },
+  },
   robots: {
     index: true,
     follow: true,
@@ -46,7 +53,7 @@ export const metadata: Metadata = {
         url: '/brand/platform-light.png',
         width: 1200,
         height: 630,
-        alt: 'Lavio Platform – Control inteligente para todo tu negocio',
+        alt: 'Lavio – Software para autolavado, estacionamiento y taller',
       },
     ],
   },
@@ -61,21 +68,30 @@ export const metadata: Metadata = {
 
   // ── Palabras clave ────────────────────────────────────────────────────
   keywords: [
+    // Terminos principales con intencion de busqueda
     'software autolavado',
-    'sistema autolavado',
-    'control autolavado',
+    'sistema autolavado Mexico',
+    'programa para autolavado',
+    'control de autolavado',
     'software estacionamiento',
-    'sistema estacionamiento',
-    'punto de venta papelería',
-    'software taller mecánico',
-    'gestión renta por tiempo',
+    'sistema de estacionamiento',
+    'programa para estacionamiento',
+    'software taller mecanico',
+    'sistema taller mecanico Mexico',
+    // Producto
+    'Lavio',
     'Lavio Platform',
     'Lavio Park',
     'Lavio Taller',
-    'Lavio Shop',
-    'caja registradora',
+    // Funciones clave que busca el usuario
+    'punto de venta autolavado',
+    'caja registradora autolavado',
     'inventario negocios',
-    'sistema punto de venta México',
+    'reportes ventas negocio',
+    'gestion ordenes servicio',
+    // Geo / nicho
+    'sistema punto de venta Mexico',
+    'software negocio Mexico',
   ],
 
   // ── Autores / Copyright ───────────────────────────────────────────────
